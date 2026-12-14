@@ -46,6 +46,17 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .pal i{display:block;height:34px;border-radius:9px}
 .pal span{display:block;font-size:12px;color:var(--muted);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pre{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;padding:10px 4px;border-radius:9px}
+.seg button.on{background:var(--track);color:var(--strong)}
+@media (prefers-color-scheme: light){.seg button.on{background:#fff;box-shadow:0 1px 3px #0000001f}}
+.prt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.prt + .prt{border-top:1px solid var(--line)}
+.prt span{font-size:15px}
+.prt.off span{color:var(--muted)}
+.tg{position:relative;width:50px;height:30px;flex:none;border-radius:30px;background:var(--track);border:0;padding:0;transition:.18s}
+.tg:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px #0003}
+.tg.on{background:var(--accent)}.tg.on:before{transform:translateX(20px)}
 .hidden{display:none!important}
 .locked{text-align:center;padding:60px 20px;color:var(--muted)}
 .locked b{display:block;color:var(--text);font-size:20px;margin-bottom:10px}
@@ -63,7 +74,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
     <div class="card" id="colCard"><h2 data-t="color">Колір</h2><div class="sw" id="sw"></div></div>
     <div class="card"><h2 data-t="effect">Ефект</h2><div class="fx" id="fx"></div></div>
     <div class="card" id="palCard"><h2 data-t="palette">Палітра</h2><div class="pals" id="pals"></div></div>
+    <div class="card hidden" id="styleCard"><h2 data-t="style">Стиль</h2>
+      <div class="seg" id="style"><button data-s="palette" data-t="stPal">Палітра</button><button data-s="comet" data-t="stComet">Комета</button></div></div>
     <div class="card" id="spdCard"><h2><span data-t="speed">Швидкість</span><span id="sv"></span></h2><input type="range" id="speed" min="0" max="100"></div>
+    <div class="card hidden" id="dirCard"><h2 data-t="dir">Напрямок</h2>
+      <div class="seg" id="dir"><button data-d="forward">→</button><button data-d="reverse">←</button><button data-d="bounce">⇄</button><button data-d="up">↑</button><button data-d="down">↓</button></div></div>
+    <div class="card hidden" id="partCard"><h2 data-t="parts">Частини</h2><div id="parts"></div></div>
     <div class="card hidden" id="preCard"><h2 data-t="presets">Пресети</h2><div class="pre" id="pre"></div></div>
   </div>
 </div>
@@ -71,10 +87,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 <script>
 const LOCKED=/*LOCKED*/false;
 const $=id=>document.getElementById(id);
-const T={uk:{bright:'Яскравість',color:'Колір',effect:'Ефект',palette:'Палітра',speed:'Швидкість',presets:'Пресети',
+const T={uk:{bright:'Яскравість',color:'Колір',effect:'Ефект',palette:'Палітра',speed:'Швидкість',presets:'Пресети',style:'Стиль',stPal:'Палітра',stComet:'Комета',dir:'Напрямок',parts:'Частини',
     locked1:'Відскануй QR-код',locked2:'Відкрий Lumora на ПК → Налаштування → «Керування з телефона» і наведи камеру на QR-код.',
     offline:"Немає зв'язку з ПК. Перевір, що Lumora запущена і телефон у тій самій Wi-Fi мережі."},
-  en:{bright:'Brightness',color:'Colour',effect:'Effect',palette:'Palette',speed:'Speed',presets:'Presets',
+  en:{bright:'Brightness',color:'Colour',effect:'Effect',palette:'Palette',speed:'Speed',presets:'Presets',style:'Style',stPal:'Palette',stComet:'Comet',dir:'Direction',parts:'Parts',
     locked1:'Scan the QR code',locked2:'On the PC open Lumora → Settings → “Phone remote” and point the camera at the QR code.',
     offline:'Cannot reach the PC. Make sure Lumora is running and the phone is on the same Wi-Fi.'}};
 const FX=[['static','Статичний','Static'],['breathing','Дихання','Breathing'],['heartbeat','Серцебиття','Heartbeat'],['rainbow','Веселка','Rainbow'],
@@ -83,6 +99,7 @@ const FX=[['static','Статичний','Static'],['breathing','Дихання'
   ['radar','Радар','Radar'],['pulse','Пульс','Pulse'],['dynamic','Dynamic','Dynamic'],['screen','З екраном','Screen sync'],['strobe','Стробоскоп','Strobe']];
 const COLOR_FX=new Set(['static','breathing','heartbeat','strobe','meteor','scanner','radar']);
 const NOSPEED=new Set(['static','screen']);
+const DIR_FX=new Set(['meteor','rainbow','wave','spin','fill','curtain','radar','pulse']);
 const PN={"spectrum": ["Спектр", "Spectrum"], "red_fade": ["Червоне згасання", "Red fade"], "yellow_fade": ["Жовте згасання", "Yellow fade"], "blue_fade": ["Синє згасання", "Blue fade"], "white_fade": ["Біле згасання", "White fade"], "green_fade": ["Зелене згасання", "Green fade"], "cyan_fade": ["Бірюзове згасання", "Cyan fade"], "purple_fade": ["Фіолетове згасання", "Purple fade"], "pink_fade": ["Рожеве згасання", "Pink fade"], "orange_fade": ["Помаранчеве згасання", "Orange fade"], "ua_fade": ["Синьо-жовте з тінню", "Blue-yellow shadow"], "neon_fade": ["Неон з тінню", "Neon shadow"], "fire_fade": ["Вогонь з тінню", "Fire shadow"], "blue_red": ["Синьо-червоний", "Blue-red"], "police": ["Поліція", "Police"], "sunset": ["Захід сонця", "Sunset"], "lime_cyan": ["Лайм", "Lime"], "candy": ["Цукерка", "Candy"], "violet": ["Фіалка", "Violet"], "fire": ["Вогонь", "Fire"], "ocean": ["Океан", "Ocean"], "forest": ["Ліс", "Forest"], "ice": ["Лід", "Ice"], "aurora": ["Полярне сяйво", "Aurora"], "cyberpunk": ["Кіберпанк", "Cyberpunk"], "lava": ["Лава", "Lava"], "ukraine": ["Україна", "Ukraine"], "pastel": ["Пастель", "Pastel"], "custom": ["Свій градієнт", "Custom"]};
 const SW=['#ffffff','#ff2a2a','#ff5a00','#ffd400','#00e05a','#00d5ff','#0050ff','#8a2be2','#ff2bd6','#ff6aa8','#ffe4c4'];
 let S=null,lang='uk',timer=null,pending={};
@@ -110,9 +127,21 @@ function render(){
   $('colCard').classList.toggle('hidden',!usesColor);
   $('palCard').classList.toggle('hidden',usesColor||S.effect==='screen');
   $('spdCard').classList.toggle('hidden',NOSPEED.has(S.effect));
-  $('sw').innerHTML=SW.map(c=>`<span data-c="${c}" class="${c===S.color?'on':''}" style="background:${c}"></span>`).join('')+
-    `<label style="background:${SW.includes(S.color)?'transparent':okHex(S.color)}">+<input type="color" id="pick" value="${okHex(S.color)}"></label>`;
-  $('fx').innerHTML=FX.map(([id,uk,en])=>`<button data-fx="${id}" class="${S.effect===id?'on':''}">${lang==='en'?en:uk}</button>`).join('');
+  if(!$('pick'))$('sw').innerHTML=SW.map(c=>`<span data-c="${c}" style="background:${c}"></span>`).join('')+
+    `<label id="pickLbl">+<input type="color" id="pick"></label>`;
+  $('sw').querySelectorAll('span').forEach(e=>e.classList.toggle('on',e.dataset.c===S.color));
+  $('pickLbl').style.background=SW.includes(S.color)?'transparent':okHex(S.color);
+  if(document.activeElement!==$('pick'))$('pick').value=okHex(S.color);
+  $('styleCard').classList.toggle('hidden',S.effect!=='spin');
+  $('style').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===(S.spin_style||'palette')));
+  $('dirCard').classList.toggle('hidden',!DIR_FX.has(S.effect));
+  $('dir').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===(S.direction||'forward')));
+  const parts=S.parts||[],off=S.seg_off||[];
+  $('partCard').classList.toggle('hidden',!parts.length);
+  const ph=parts.map(x=>`<div class="prt${off.includes(x.id)?' off':''}"><span>${esc(x.label)}</span><button class="tg${off.includes(x.id)?'':' on'}" data-id="${esc(x.id)}" aria-label="${esc(x.label)}"></button></div>`).join('');
+  if($('parts').dataset.h!==ph){$('parts').innerHTML=ph;$('parts').dataset.h=ph}
+  const fh=FX.map(([id,uk,en])=>`<button data-fx="${id}" class="${S.effect===id?'on':''}">${lang==='en'?en:uk}</button>`).join('');
+  if($('fx').dataset.h!==fh){$('fx').innerHTML=fh;$('fx').dataset.h=fh}
   const pals=S.palettes||{};
   if(!$('pals').dataset.done||$('pals').dataset.sel!==S.palette||$('pals').dataset.lang!==lang){$('pals').dataset.lang=lang;
     $('pals').innerHTML=Object.keys(pals).map(k=>`<div class="pal ${S.palette===k?'on':''}" data-p="${esc(k)}"><i style="background:${grad(pals[k])}"></i><span>${esc(PN[k]?PN[k][lang==='en'?1:0]:k.replace(/_/g,' '))}</span></div>`).join('');
@@ -120,13 +149,18 @@ function render(){
   }
   const pre=S.presets||[];
   $('preCard').classList.toggle('hidden',!pre.length);
-  $('pre').innerHTML=pre.map((n,i)=>`<button data-pre="${i}">${esc(n)}</button>`).join('');
+  const prh=pre.map((n,i)=>`<button data-pre="${i}">${esc(n)}</button>`).join('');
+  if($('pre').dataset.h!==prh){$('pre').innerHTML=prh;$('pre').dataset.h=prh}
 }
 $('power').onclick=()=>send({power:!(S&&S.brightness>0)},0);
 $('bright').oninput=e=>send({brightness:+e.target.value},150);
 $('speed').oninput=e=>send({speed:+e.target.value},150);
 $('sw').addEventListener('click',e=>{const c=e.target.dataset.c;if(c)send({color:c},0)});
 $('sw').addEventListener('input',e=>{if(e.target.id==='pick')send({color:e.target.value},200)});
+$('style').onclick=e=>{const b=e.target.closest('button');if(b)send({spin_style:b.dataset.s},0)};
+$('dir').onclick=e=>{const b=e.target.closest('button');if(b)send({direction:b.dataset.d},0)};
+$('parts').onclick=e=>{const b=e.target.closest('.tg');if(!b)return;const id=b.dataset.id,off=(S.seg_off||[]).filter(x=>x!==id);
+  if(b.classList.contains('on'))off.push(id);send({seg_off:off},0)};
 $('fx').onclick=e=>{const b=e.target.closest('button');if(b)send({effect:b.dataset.fx},0)};
 $('pals').onclick=e=>{const p=e.target.closest('.pal');if(p)send({palette:p.dataset.p},0)};
 $('pre').onclick=async e=>{const b=e.target.closest('button');if(!b)return;

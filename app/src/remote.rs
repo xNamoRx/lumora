@@ -255,7 +255,8 @@ fn public_state(engine: &Engine) -> Value {
     let full = engine.state_json();
     json!({"effect": c["effect"], "color": c["color"], "brightness": c["brightness"], "speed": c["speed"],
            "palette": c["palette"], "direction": c["direction"], "spin_style": c["spin_style"], "lang": c["lang"],
-           "presets": presets, "palettes": full["palettes"]})
+           "presets": presets, "palettes": full["palettes"], "seg_off": c["seg_off"],
+           "parts": full["segments"].as_array().map(|a| a.iter().map(|x| json!({"id": x["id"], "label": x["label"]})).collect::<Vec<_>>()).unwrap_or_default()})
 }
 
 fn is_hex(s: &str) -> bool {
@@ -291,6 +292,13 @@ fn apply(st: &AppState, v: &Value) {
         if known {
             p.insert("palette".into(), json!(name));
         }
+    }
+    if let Some(list) = v["seg_off"].as_array() {
+        // only ids of existing parts; anything else is dropped
+        let known: Vec<String> = st.engine.state_json()["segments"].as_array()
+            .map(|a| a.iter().filter_map(|x| x["id"].as_str().map(String::from)).collect()).unwrap_or_default();
+        let off: Vec<&str> = list.iter().filter_map(|x| x.as_str()).filter(|id| known.iter().any(|k| k == id)).take(64).collect();
+        p.insert("seg_off".into(), json!(off));
     }
     if let Some(on) = v["power"].as_bool() {
         let cur = st.engine.config_json()["brightness"].as_u64().unwrap_or(100);
