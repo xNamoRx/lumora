@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Lumora</title>
+<script src="i18n.js"></script>
+<script>
+// Theme: "dark" | "light" | "system". Cached in localStorage so the first paint already has the right colours.
+window.LUMORA_THEME=(function(){
+  const mq=matchMedia('(prefers-color-scheme: light)');let pref=localStorage.getItem('lumora-theme')||'system';
+  const apply=()=>document.documentElement.dataset.theme=pref==='system'?(mq.matches?'light':'dark'):pref;
+  mq.addEventListener('change',()=>{if(pref==='system'){apply();window.onThemeChange&&window.onThemeChange()}});
+  apply();
+  return{get:()=>pref,set(p){pref=p||'system';localStorage.setItem('lumora-theme',pref);apply();window.onThemeChange&&window.onThemeChange()},
+    light:()=>document.documentElement.dataset.theme==='light'};
+})();
+</script>
+<style>
+:root{
+  --bg:#0c0d10; --side:#111317; --panel:#15171c; --panel2:#1a1d23; --line:#24272e; --line2:#30343c;
+  --text:#e9ebf0; --muted:#8a8f9b; --accent:#3d7bff; --r:14px;
+  --strong:#fff; --hover:#181b21; --active:#1d2129; --chip:#2a2e36; --chip2:#262a31; --scroll:#343944;
+  --edge:#ffffff22; --btnh:#454a54; --palon:#20242b; --knob:#cfd3da; --warn:#ffb000;
+  --thumbsh:0 0 0 4px #ffffff14; --segsh:none; color-scheme:dark;
+}
+:root[data-theme=light]{
+  --bg:#f2f3f6; --side:#fbfbfc; --panel:#fff; --panel2:#f5f6f8; --line:#e2e4e9; --line2:#cfd3da;
+  --text:#16181d; --muted:#626874; --strong:#0b0c10; --hover:#eceef2; --active:#e4e9f5; --chip:#dadde3; --chip2:#e4e6eb;
+  --scroll:#b9bec7; --edge:#00000024; --btnh:#b4b9c2; --palon:#eef2fb; --knob:#fff; --warn:#a85f00;
+  --thumbsh:0 0 0 1px #00000026,0 1px 4px #0000002e; --segsh:0 1px 3px #0000001f; color-scheme:light;
+}
+:root[data-theme=light] .preview{border-color:#d5d8de}
+:root[data-theme=light] .seg button.on{background:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;user-select:none;overflow:hidden}
+button{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:232px 1fr;height:100vh}
+
+/* ---------- sidebar */
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 14px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 18px}
+.brand img{width:30px;height:30px;border-radius:8px}
+.brand i{width:26px;height:26px;border-radius:50%;background:conic-gradient(#ff2a2a,#ffd400,#00e05a,#00d5ff,#3d7bff,#c000ff,#ff2a2a);
+  -webkit-mask:radial-gradient(circle,transparent 6px,#000 7px);mask:radial-gradient(circle,transparent 6px,#000 7px)}
+.brand b{font-size:16px;font-weight:600;letter-spacing:.2px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:11px;border:0;background:transparent;padding:10px 10px;border-radius:10px;
+  cursor:pointer;color:var(--muted);text-align:left;transition:.12s}
+.nav button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav button:hover{background:var(--hover);color:var(--text)}
+.nav button.on{background:var(--active);color:var(--strong)}
+.nav button.on svg{stroke:var(--accent)}
+.side .grow{flex:1}
+.quick{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.quick .lbl{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:8px}
+.prefs{display:flex;gap:8px;margin-top:10px}
+.seg.mini{padding:2px;gap:2px;border-radius:9px;background:var(--panel)}
+.seg.mini button{padding:5px 0;font-size:12px;font-weight:600;display:grid;place-items:center;min-width:0}
+.seg.mini svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#themeSeg{flex:3}#langSeg{flex:2}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;padding:12px 8px 0}
+.dot{width:8px;height:8px;border-radius:50%;background:#555}
+.dot.ok{background:#2ecc71;box-shadow:0 0 8px #2ecc7188}.dot.err{background:#e74c3c}.dot.wait{background:#f1c40f}
+
+/* ---------- main */
+main{overflow-y:auto;padding:26px 30px 40px}
+.page{display:none;max-width:1500px;margin:0 auto}
+.page.on{display:block}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
+.head h1{font-size:22px;font-weight:600;margin:0}
+.head p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.preview{height:64px;border-radius:var(--r);overflow:hidden;background:#000;border:1px solid var(--line);margin-bottom:18px}
+.preview canvas{width:100%;height:100%;display:block;filter:blur(9px) saturate(1.15);transform:scale(1.12)}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card + .card{margin-top:14px}
+.card h2{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.9px;margin:0 0 14px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+.sticky{position:sticky;top:0}
+@media (max-width:1050px){.split{grid-template-columns:1fr}.sticky{position:static}}
+@media (max-width:760px){.app{grid-template-columns:70px 1fr}.brand b,.nav button span,.quick,.prefs,.status span{display:none}
+  .nav button{justify-content:center}.side{padding:18px 8px}}
+
+/* effects gallery */
+.fxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px}
+.fx{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:14px 8px 11px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:7px;transition:.14s;min-height:80px;padding:12px 6px 10px}
+.fx svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fx span{font-size:13px;text-align:center}
+.fx small{font-size:11px;color:var(--muted)}
+.fx:hover{border-color:var(--line2);transform:translateY(-1px)}
+.fx.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel2))}
+
+/* palettes */
+.pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:9px}
+.pal{border:1px solid var(--line);border-radius:10px;padding:8px 9px 7px;cursor:pointer;background:var(--panel2);transition:.12s}
+.pal:hover{border-color:var(--line2)}
+.pal.on{border-color:var(--strong);background:var(--palon)}
+.pal i{display:block;height:16px;border-radius:5px}
+.pal span{display:block;font-size:12px;color:var(--muted);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pal.on span{color:var(--text)}
+.custom{margin-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.custom .stop{width:32px;height:32px;border-radius:9px;position:relative;border:1px solid var(--edge)}
+.custom .stop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.custom .stop b{position:absolute;top:-7px;right:-7px;width:17px;height:17px;border-radius:50%;background:#2a2e36;color:#fff;
+  font-size:11px;line-height:17px;text-align:center;cursor:pointer;display:none}
+.custom .stop:hover b{display:block}
+.custom .add{width:32px;height:32px;border-radius:9px;border:1px dashed var(--line2);color:var(--muted);display:grid;place-items:center;cursor:pointer;font-size:18px}
+.custom .lbl{font-size:12.5px;color:var(--muted);margin-right:4px}
+
+/* settings panel */
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.field + .field{margin-top:18px}
+.field .t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+.field .t span{font-size:13px}
+.field .t small{color:var(--muted);font-variant-numeric:tabular-nums}
+.colorrow{display:flex;gap:12px;align-items:flex-start}
+.bigswatch{width:52px;height:52px;border-radius:13px;border:1px solid var(--edge);position:relative;overflow:hidden;cursor:pointer;flex:none}
+.bigswatch input{position:absolute;inset:-10px;width:80px;height:80px;opacity:0;cursor:pointer}
+.presets{display:grid;grid-template-columns:repeat(9,1fr);gap:7px;flex:1}
+.sw{aspect-ratio:1;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.12s}
+.sw:hover{transform:scale(1.12)}
+.sw.on{border-color:var(--strong)}
+.hex{font-family:Consolas,monospace;color:var(--muted);font-size:12px;margin-top:8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;background:var(--chip);outline:none;margin:6px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:#fff;cursor:pointer;box-shadow:var(--thumbsh)}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font-size:13px;padding:7px 4px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--chip);color:var(--strong);box-shadow:var(--segsh)}
+.hint{color:var(--muted);font-size:12.5px;line-height:1.5}
+.hidden{display:none!important}
+
+/* parts & devices */
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.part{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.part .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.part .top b{font-weight:500;font-size:14.5px}
+.part.follow .top b{color:var(--muted)}
+.part .opts{display:grid;grid-template-columns:92px 1fr;gap:10px 12px;align-items:center;margin-top:14px}
+.part .opts span{color:var(--muted);font-size:13px}
+.part .opts input[type=color]{width:46px;height:30px;border:1px solid var(--edge);border-radius:8px;background:none;padding:0;cursor:pointer}
+select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 9px;font:inherit;font-size:13px;outline:none;max-width:100%}
+.dev{display:flex;align-items:center;gap:14px}
+.dev .ico{width:42px;height:42px;border-radius:11px;background:var(--panel2);display:grid;place-items:center;flex:none}
+.dev .ico svg{width:22px;height:22px;stroke:var(--muted);fill:none;stroke-width:1.6}
+.dev .nm{flex:1;min-width:0}
+.dev .nm b{display:block;font-weight:500;line-height:1.3;margin-bottom:3px}
+.dev .nm small{color:var(--muted);font-size:12px;display:block;line-height:1.4}
+.toggle{position:relative;width:40px;height:23px;flex:none}
+.toggle input{opacity:0;width:0;height:0}
+.toggle i{position:absolute;inset:0;border-radius:23px;background:var(--chip);cursor:pointer;transition:.18s}
+.toggle i:before{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;border-radius:50%;background:var(--knob);transition:.18s;box-shadow:var(--segsh)}
+.toggle input:checked+i{background:var(--accent)}
+.toggle input:checked+i:before{transform:translateX(17px);background:#fff}
+.lay{display:grid;grid-template-columns:minmax(150px,1fr) minmax(120px,2fr) 38px 86px;align-items:center;gap:12px;padding:6px 0}
+.lay + .lay{border-top:1px solid var(--line)}
+.lay small{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.btn{border:1px solid var(--line2);background:var(--panel2);border-radius:9px;padding:7px 10px;font-size:12.5px;cursor:pointer}
+.btn:hover{border-color:var(--btnh)}
+input[type=number]{width:90px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 9px;font:inherit;text-align:right}
+.set + .set{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.set .d small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.btn.primary{background:var(--accent);border-color:transparent;color:#fff}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.45;cursor:default}
+.wsteps{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.wsteps div{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:13px}
+.wsteps b{width:20px;height:20px;border-radius:50%;background:var(--chip2);display:grid;place-items:center;font-size:11px}
+.wsteps .on{color:var(--strong);border-color:var(--accent)}.wsteps .on b{background:var(--accent);color:#fff}
+.wsteps .done{color:var(--text)}.wsteps .done b{background:#2ecc71;color:#000}
+.wrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0}
+.wrow + .wrow{border-top:1px solid var(--line)}
+.wrow small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.wrow .acts,.wpart .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);padding:4px 9px;border-radius:8px;white-space:nowrap}
+.ask{text-align:center;padding:18px 10px}
+.ask .prog{color:var(--muted);font-size:12.5px;margin-bottom:10px}
+.ask .q{font-size:20px;margin-bottom:10px}
+.ask .yn{display:flex;gap:12px;justify-content:center;margin-top:18px}
+.ask .yn .btn{min-width:120px;padding:11px 0;font-size:15px}
+.wnav{display:flex;justify-content:space-between;margin-top:16px}
+.wnav .btn{padding:10px 18px;font-size:14px}
+.wpart{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(150px,1fr) 70px auto;gap:10px;align-items:center;padding:10px 0}
+.wpart + .wpart{border-top:1px solid var(--line)}
+.wpart input.name{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 9px;font:inherit}
+.wpart small{color:var(--muted);font-variant-numeric:tabular-nums}
+.splitbox{grid-column:1/-1;display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.splitbox input[type=range]{flex:1}
+.presets-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.presets-bar select{min-width:200px}
+.presets-bar input{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 9px;font:inherit;min-width:180px}
+.msg{font-size:12.5px;color:var(--muted);margin-top:8px;min-height:16px}
+.help{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;font-size:13px;color:var(--muted);line-height:1.6}
+.help summary{cursor:pointer;color:var(--text);list-style:none}
+.help summary::-webkit-details-marker{display:none}
+.help summary:before{content:"›";display:inline-block;margin-right:8px;transition:.15s}
+.help[open] summary:before{transform:rotate(90deg)}
+.help ol{padding-left:20px;margin:10px 0}
+.help code{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:12px;color:var(--text)}
+.colorpick{width:46px;height:30px;border:1px solid var(--edge);border-radius:8px;background:none;padding:0;cursor:pointer}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:14px;background:color-mix(in srgb,var(--accent) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:var(--r);padding:14px 18px;margin-bottom:16px}
+::-webkit-scrollbar{width:9px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--chip2);border-radius:9px}::-webkit-scrollbar-thumb:hover{background:var(--scroll)}
+:root[data-theme=light] ::-webkit-scrollbar-thumb{background:#cfd3da}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><img src="lumora.png" alt=""><b>Lumora</b></div>
+    <nav class="nav" id="nav">
+      <button data-p="effects" class="on"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg><span>Ефекти</span></button>
+      <button data-p="parts"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>За частинами</span></button>
+      <button data-p="devices"><svg viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M8 17h8"/></svg><span>Пристрої</span></button>
+      <button data-p="wizard"><svg viewBox="0 0 24 24"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5"/></svg><span>Майстер</span></button>
+      <button data-p="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Налаштування</span></button>
+    </nav>
+    <div class="grow"></div>
+    <div class="quick">
+      <div class="lbl"><span>Яскравість</span><span id="bv"></span></div>
+      <input type="range" id="bright" min="0" max="100">
+    </div>
+    <div class="prefs">
+      <div class="seg mini" id="themeSeg">
+        <button data-t="system" title="Як у Windows"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+        <button data-t="light" title="Світла"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button data-t="dark" title="Темна"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+      </div>
+      <div class="seg mini" id="langSeg"><button data-l="uk" title="Українська">UA</button><button data-l="en" title="English">EN</button></div>
+    </div>
+    <div class="status"><span class="dot wait" id="dot"></span><span id="stxt">Запуск…</span></div>
+  </aside>
+
+  <main>
+    <!-- ================= EFFECTS ================= -->
+    <section class="page on" id="p-effects">
+      <div class="head"><div><h1>Ефекти</h1><p>Вибери ефект для всього корпусу. Окремі частини можна змінити у «За частинами».</p></div>
+        <div class="presets-bar"><select id="presetSel"><option value="">Пресети…</option></select>
+          <span id="presetNew" class="hidden"><input id="presetName" placeholder="Назва пресета" maxlength="40"></span>
+          <button class="btn" id="presetSave">Зберегти як…</button>
+          <button class="btn hidden" id="presetDel" title="Видалити вибраний пресет">Видалити</button></div></div>
+      <div class="banner hidden" id="updBanner"><div><b>Доступне оновлення <span id="updVer"></span></b><div class="hint">Нова версія Lumora готова до встановлення.</div></div>
+        <button class="btn primary" id="updInstall2">Оновити</button></div>
+      <div class="banner hidden" id="auraBanner"><div><b>Знайдено підсвітку ASUS Aura</b><div class="hint">Вона керує тими самими пристроями й перебиває кольори Lumora — через це все може мигати.</div></div>
+        <button class="btn primary" id="auraOff">Вимкнути Aura</button></div>
+      <div class="banner hidden" id="setupBanner"><div><b>Цей ПК ще не налаштований</b><div class="hint">Пройди майстер, щоб програма знала, де вентилятори, стрічки й кабелі.</div></div>
+        <button class="btn primary" data-goto="wizard">Запустити майстер</button></div>
+      <div class="preview"><canvas id="pv" width="360" height="32"></canvas></div>
+      <div class="split">
+        <div>
+          <div class="card"><h2>Ефект</h2><div class="fxgrid" id="fxgrid"></div></div>
+          <div class="card" id="palCard"><h2>Палітра</h2><div class="pals" id="pals"></div><div class="custom" id="custom"></div></div>
+        </div>
+        <div class="sticky">
+          <div class="card" id="setCard">
+            <h2 id="setTitle">Налаштування ефекту</h2>
+            <div class="field" id="fStyle"><div class="t"><span>Стиль</span></div>
+              <div class="seg" id="spinStyle"><button data-s="palette">Палітра</button><button data-s="comet">Комета</button></div></div>
+            <div class="field" id="fColor"><div class="t"><span>Колір</span></div>
+              <div class="colorrow"><label class="bigswatch" id="big"><input type="color" id="picker"></label>
+                <div style="flex:1"><div class="presets" id="presets"></div><div class="hex" id="hex"></div></div></div></div>
+            <div class="field" id="fSpeed"><div class="t"><span>Швидкість</span><small id="sv"></small></div>
+              <input type="range" id="speed" min="0" max="100"></div>
+            <div class="field" id="fDir"><div class="t"><span>Напрямок</span></div>
+              <div class="seg" id="dir"><button data-d="forward" title="Вперед">→</button><button data-d="reverse" title="Назад">←</button><button data-d="bounce" title="Туди-сюди">⇄</button><button data-d="up" title="Вгору">↑</button><button data-d="down" title="Вниз">↓</button></div></div>
+            <div class="field hint" id="fHint"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PARTS ================= -->
+    <section class="page" id="p-parts">
+      <div class="head"><div><h1>За частинами</h1><p>«Як загальний» — частина повторює ефект зі сторінки «Ефекти». Або задай частині свій ефект.</p></div></div>
+      <div class="grid2" id="parts"></div>
+    </section>
+
+    <!-- ================= DEVICES ================= -->
+    <section class="page" id="p-devices">
+      <div class="head"><div><h1>Пристрої</h1><p>Кожна частина з підсвіткою окремо. Вимкнена частина гасне, решта працює далі.</p></div></div>
+      <div class="grid2" id="devs"></div>
+      <div class="head" style="margin-top:26px"><div><h1 style="font-size:18px">Пристрої OpenRGB</h1>
+        <p>Вимкни «Керувати» для пристроїв, якими краще керує програма виробника (мишки, клавіатури, мікрофони). OpenRGB перезапуститься на кілька секунд.</p></div></div>
+      <div class="grid2" id="orgbDevs"></div>
+      <div class="msg" id="orgbMsg"></div>
+    </section>
+
+    <!-- ================= WIZARD ================= -->
+    <section class="page" id="p-wizard">
+      <div class="head"><div><h1>Майстер налаштування</h1><p>Опиши підсвітку цього ПК крок за кроком.</p></div></div>
+      <div id="wiz"></div>
+    </section>
+
+    <!-- ================= SETTINGS ================= -->
+    <section class="page" id="p-settings">
+      <div class="head"><div><h1>Налаштування</h1><p>Розташування, калібрування та запуск.</p></div></div>
+      <div class="split" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)">
+        <div class="card"><h2>Розташування в корпусі</h2>
+          <div class="hint" style="margin:-4px 0 10px">Висота кожної частини для ефектів «Вгору/Вниз»: 0 — низ, 100 — верх. «Показати» підсвітить частину білим.</div>
+          <div id="layout"></div></div>
+        <div>
+          <div class="card"><h2>Керування з телефона</h2>
+            <div class="row set"><div class="d">Керувати з телефона<small>Сторінка в браузері телефона в домашній Wi-Fi мережі</small></div>
+              <label class="toggle"><input type="checkbox" id="rmOn"><i></i></label></div>
+            <div id="rmBody"></div>
+            <div class="msg" id="rmMsg"></div></div>
+          <div class="card"><h2>Програми підсвітки виробників</h2>
+            <div id="vendors"><div class="hint">Перевіряю…</div></div>
+            <div class="msg" id="vendMsg"></div></div>
+          <div class="card"><h2>Сповіщення</h2>
+            <div class="row set"><div class="d">Блимати при сповіщеннях<small>Корпус пульсує кольором поверх ефекту</small></div>
+              <label class="toggle"><input type="checkbox" id="ntEnabled"><i></i></label></div>
+            <div class="row set"><div class="d">Агент закінчив роботу</div><div style="display:flex;gap:8px;align-items:center">
+              <input type="color" class="colorpick" id="ntDone"><button class="btn" data-ntest="done">Тест</button></div></div>
+            <div class="row set"><div class="d">Агенту потрібна увага<small>Наприклад, дозвіл на дію</small></div><div style="display:flex;gap:8px;align-items:center">
+              <input type="color" class="colorpick" id="ntAttn"><button class="btn" data-ntest="attention">Тест</button></div></div>
+            <div class="row set"><div class="d">Craft Agent / Claude Code<small>Підключає хуки «Stop» і «Notification» у ~/.claude/settings.json</small></div>
+              <label class="toggle"><input type="checkbox" id="ntHooks"><i></i></label></div>
+            <div class="msg" id="ntMsg"></div>
+            <details class="help"><summary>Як підключити Craft Agent / Claude Code?</summary><div data-i18n-html="notifyHelp">
+              <ol>
+                <li>Залиш Lumora запущеною (іконка в треї).</li>
+                <li>Увімкни <b>«Блимати при сповіщеннях»</b> і перемикач <b>«Craft Agent / Claude Code»</b> вище.</li>
+                <li>Почни <b>нову сесію</b> в Craft Agent або Claude Code — хуки читаються на старті сесії.</li>
+                <li>Коли агент закінчить відповідь — корпус блимне <b>зеленим</b>, коли чекатиме твого дозволу — <b>бурштиновим</b>.</li>
+              </ol>
+              <p>Працює з Craft Agent, Claude Code у терміналі та в VS Code / JetBrains. Копія твого файлу налаштувань зберігається як
+                <code>~/.claude/settings.json.lumora.bak</code>.</p>
+              <p>Інші програми й скрипти на цьому ПК можуть блимати запитом <code>http://127.0.0.1:47820/notify/done</code> із заголовком
+                <code>X-Lumora: 1</code> (або <code>/attention</code>, або <code>/%23ff00ff</code> для будь-якого кольору). Детальніше — у файлі «Сповіщення.md» у папці програми.</p>
+            </div></details></div>
+          <div class="card"><h2>Оновлення</h2>
+            <div class="row set"><div class="d">Lumora <span id="appVer"></span><small id="updStatus">Ще не перевірялося</small></div>
+              <div style="display:flex;gap:8px"><button class="btn" id="updCheck">Перевірити</button><button class="btn primary hidden" id="updInstall">Встановити</button></div></div></div>
+          <div class="card"><h2>Резервна копія</h2>
+            <div class="row set"><div class="d">Експорт і імпорт налаштувань<small>Ефекти, пресети, частини корпусу, калібрування — в один файл</small></div>
+              <div style="display:flex;gap:8px"><button class="btn" id="cfgExport">Експорт</button><button class="btn" id="cfgImport">Імпорт</button></div></div>
+            <div class="msg" id="cfgMsg"></div></div>
+          <div class="card"><h2>Майстер налаштування</h2>
+            <div class="row set"><div class="d">Описати підсвітку заново<small>Роз'єми, частини, вентилятори, висота в корпусі</small></div>
+              <button class="btn" data-goto="wizard">Запустити</button></div></div>
+          <div class="card"><h2>Запуск</h2>
+            <div class="row set"><div class="d">Запускати з Windows<small>Тихо в треї, з правами адміністратора</small></div>
+              <label class="toggle"><input type="checkbox" id="autostart"><i></i></label></div></div>
+          <div class="card"><h2>Калібрування</h2>
+            <div class="set"><div class="t row"><div class="d">Корекція кольору кабелю<small>Більше — насиченіші відтінки на кабелі</small></div><small id="gcabv" style="color:var(--muted)"></small></div>
+              <input type="range" id="gcab" min="1" max="3" step="0.1"></div>
+            <div class="set"><div class="row"><div class="d">Синхронізація пам'яті <span id="leadfx" style="color:var(--muted)"></span><small>Окремо для кожного ефекту. Запізнюється — збільш, спішить — зменш</small></div><small id="leadv" style="color:var(--muted)"></small></div>
+              <input type="range" id="lead" min="0" max="1000" step="25"></div></div>
+          <div class="card"><h2>Підключення</h2>
+            <div class="row set"><div class="d">Кабель живлення<small>Роз'єм ARGB 1, світлодіодів</small></div><input type="number" id="z1" min="0" max="500"></div>
+            <div class="row set"><div class="d">Вентилятори та корпус<small>Роз'єм ARGB 3, світлодіодів</small></div><input type="number" id="z3" min="0" max="500"></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+// Everything from devices, files or settings goes into HTML only through esc().
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okHex=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#000000';
+const PRESETS=["#ffffff","#ffe4c4","#ff2a2a","#ff0055","#ff5a00","#ff9a00","#ffd400","#c8ff00","#00e05a",
+  "#00ffa0","#00d5ff","#0090ff","#0050ff","#2a20ff","#8a2be2","#c000ff","#ff2bd6","#ff6aa8"];
+const PAL_NAMES={spectrum:"Спектр",red_fade:"Червоне згасання",yellow_fade:"Жовте згасання",blue_fade:"Синє згасання",white_fade:"Біле згасання",
+  green_fade:"Зелене згасання",cyan_fade:"Бірюзове згасання",purple_fade:"Фіолетове згасання",pink_fade:"Рожеве згасання",orange_fade:"Помаранчеве згасання",
+  ua_fade:"Синьо-жовте з тінню",neon_fade:"Неон з тінню",fire_fade:"Вогонь з тінню",blue_red:"Синьо-червоний",police:"Поліція",sunset:"Захід сонця",
+  lime_cyan:"Лайм",candy:"Цукерка",violet:"Фіалка",fire:"Вогонь",ocean:"Океан",forest:"Ліс",ice:"Лід",aurora:"Полярне сяйво",
+  cyberpunk:"Кіберпанк",lava:"Лава",ukraine:"Україна",pastel:"Пастель",custom:"Свій градієнт"};
+const I={ // icons
+  static:'<circle cx="12" cy="12" r="7"/>',
+  breathing:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" opacity=".45"/>',
+  heartbeat:'<path d="M3 12h4l2-5 3 10 2-5h7"/>',
+  strobe:'<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>',
+  rainbow:'<path d="M3 17a9 9 0 0 1 18 0"/><path d="M7 17a5 5 0 0 1 10 0"/>',
+  wave:'<path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-3 5-2"/>',
+  spin:'<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 3v3.5h3.5"/>',
+  meteor:'<path d="M4 20 14 10"/><path d="M8 20l6-6" opacity=".5"/><path d="M4 16l6-6" opacity=".5"/><circle cx="17" cy="7" r="3"/>',
+  scanner:'<rect x="3" y="9" width="18" height="6" rx="3"/><rect x="9" y="9" width="6" height="6" rx="3" fill="currentColor"/>',
+  fill:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 18V6h9v12z" fill="currentColor" opacity=".35"/>',
+  ambiance:'<path d="M3 15c3-4 6-4 9 0s6 4 9 0"/><path d="M3 9c3-4 6-4 9 0s6 4 9 0" opacity=".5"/>',
+  twinkle:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="18" cy="6" r="1"/><circle cx="6" cy="18" r="1"/>',
+  fire:'<path d="M12 21c4 0 6-3 6-6 0-4-3-6-4-9-1 3-3 4-3 6-1-1-2-2-2-4-2 2-3 4-3 7 0 3 2 6 6 6z"/>',
+  music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  curtain:'<path d="M3 4h18"/><path d="M5 4v16M19 4v16"/><path d="M5 4c3 4 3 12 5 16M19 4c-3 4-3 12-5 16"/>',
+  radar:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" opacity=".5"/><path d="M12 12 18.4 5.6"/>',
+  pulse:'<circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="5.5" opacity=".7"/><circle cx="12" cy="12" r="9" opacity=".4"/>',
+  dynamic:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2" opacity=".55"/><rect x="3" y="13" width="8" height="8" rx="2" opacity=".55"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+  screen:'<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'
+};
+const FX=[
+  {id:'static',n:'Статичний',u:'color'},{id:'breathing',n:'Дихання',u:'color'},{id:'heartbeat',n:'Серцебиття',u:'color'},
+  {id:'strobe',n:'Стробоскоп',u:'color'},{id:'meteor',n:'Метеор',u:'color',dir:1},{id:'scanner',n:'Сканер',u:'color'},
+  {id:'rainbow',n:'Веселка',u:'palette',dir:1},{id:'wave',n:'Хвиля',u:'palette',dir:1},{id:'spin',n:'Обертання',u:'spin',dir:1},
+  {id:'fill',n:'Заповнення',u:'palette',dir:1},{id:'ambiance',n:'Ambiance',u:'palette'},{id:'twinkle',n:'Зорі',u:'palette'},
+  {id:'fire',n:'Вогонь',u:'palette'},{id:'music',n:'Під музику',u:'palette'},
+  {id:'curtain',n:'Завіса',u:'palette',dir:1},{id:'radar',n:'Радар',u:'color',dir:1},{id:'pulse',n:'Пульс',u:'palette',dir:1},
+  {id:'dynamic',n:'Dynamic',u:'palette'},{id:'screen',n:'З екраном',u:'none'}];
+const FXI=Object.fromEntries(FX.map(f=>[f.id,f]));
+const HINT={music:'Реагує на звук, що грає на ПК (усі канали Sonar).',spin:'Кільця вентиляторів крутяться, смуги корпусу біжать уздовж.',
+  fill:'Корпус по черзі заливається кольорами палітри.',twinkle:'Випадкові світлодіоди спалахують кольорами палітри.',
+  fire:'Найкраще з палітрами «Вогонь», «Лава», «Вогонь з тінню».',
+  curtain:'Колір розкривається від центру корпусу (→) або сходиться від країв (←).',radar:'Промінь обертається довкола центру корпусу, за ним — слід.',
+  pulse:'Хвилі-кола розходяться від центру (→) або сходяться до нього (←).',dynamic:'Кожна частина плавно й незалежно змінює кольори палітри.',
+  screen:'Підсвітка повторює кольори з основного монітора: верх корпусу — верх екрана. Трохи навантажує ПК, поки увімкнено.',strobe:'Обережно: різкі спалахи.'};
+const DIR_N={forward:'→ Вперед',reverse:'← Назад',bounce:'⇄ Туди-сюди',up:'↑ Вгору',down:'↓ Вниз'};
+const NICE={};
+const DICO={dram:'<rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 17v3M12 17v3M17 17v3"/>',
+  gpu:'<rect x="2" y="6" width="20" height="11" rx="2"/><circle cx="9" cy="11.5" r="3"/><circle cx="16" cy="11.5" r="3"/>',
+  default:'<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>'};
+let S=null,sendTimer=null,pending={};
+const api=()=>window.pywebview&&window.pywebview.api;
+const grad=st=>{st=(st||[]).map(okHex);if(!st.length)st=['#000000'];return `linear-gradient(90deg,${(st.length>1?st:[st[0],st[0]]).join(',')})`};
+function setHTML(el,h){if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
+function busy(el){const a=document.activeElement;return a&&el.contains(a)&&(a.type==='range'||a.type==='color'||a.type==='number')}
+
+function send(patch,delay=60){
+  Object.assign(pending,patch);Object.assign(S,patch);
+  clearTimeout(sendTimer);
+  sendTimer=setTimeout(async()=>{const p=pending;pending={};const r=await api().update(p);if(r){S=r;render()}},delay);
+  render();
+}
+
+// ---------------------------------------------------------------- render
+// The LED colour doubles as the UI accent unless it would vanish on the current background.
+function accentFor(c){const [r,g,b]=hexrgb(c||'#3d7bff').map(v=>v/255),l=.2126*r+.7152*g+.0722*b;
+  return (LUMORA_THEME.light()?l>.62:l<.07)?'#3d7bff':c}
+window.onThemeChange=()=>{if(S&&S.effect)render()};
+function render(){
+  if(!S)return;
+  const fx=FXI[S.effect]||FX[0];
+  const comet=S.effect==='spin'&&S.spin_style==='comet';
+  const usesColor=fx.u==='color'||comet, usesPal=fx.u==='palette'||(fx.u==='spin'&&!comet);
+  document.documentElement.style.setProperty('--accent',usesColor?accentFor(S.color):'#3d7bff');
+  // effects grid
+  setHTML($('fxgrid'),FX.map(f=>`<div class="fx${f.id===S.effect?' on':''}" data-fx="${f.id}"><svg viewBox="0 0 24 24">${I[f.id]}</svg><span>${f.n}</span></div>`).join(''));
+  // settings panel
+  $('setTitle').textContent=fx.n;
+  $('fStyle').classList.toggle('hidden',fx.u!=='spin');
+  document.querySelectorAll('#spinStyle button').forEach(b=>b.classList.toggle('on',b.dataset.s===(S.spin_style||'palette')));
+  $('fColor').classList.toggle('hidden',!usesColor);
+  $('fSpeed').classList.toggle('hidden',S.effect==='static'||S.effect==='screen');
+  $('fDir').classList.toggle('hidden',!fx.dir);
+  $('fHint').textContent=HINT[S.effect]||''; $('fHint').classList.toggle('hidden',!HINT[S.effect]);
+  $('big').style.background=okHex(S.color); $('picker').value=okHex(S.color); $('hex').textContent=String(S.color).toUpperCase();
+  setHTML($('presets'),PRESETS.map(c=>`<span class="sw${c===S.color.toLowerCase()?' on':''}" data-c="${c}" style="background:${c}"></span>`).join(''));
+  if(!busy($('fSpeed')))$('speed').value=S.speed; $('sv').textContent=S.speed;
+  document.querySelectorAll('#dir button').forEach(b=>b.classList.toggle('on',b.dataset.d===(S.direction||'forward')));
+  // palettes
+  $('palCard').classList.toggle('hidden',!usesPal);
+  if(S.palettes){
+    const all={...S.palettes,custom:S.custom_palette||[]};
+    setHTML($('pals'),Object.keys(all).map(k=>`<div class="pal${S.palette===k?' on':''}" data-p="${esc(k)}"><i style="background:${grad(all[k])}"></i><span>${esc(PAL_NAMES[k]||k)}</span></div>`).join(''));
+    const cp=S.custom_palette||[];
+    if(!busy($('custom')))setHTML($('custom'),`<span class="lbl">Свій градієнт:</span>`+cp.map((c,i)=>`<label class="stop" style="background:${okHex(c)}"><input type="color" data-i="${i}" value="${okHex(c)}">${cp.length>2?`<b data-del="${i}">×</b>`:''}</label>`).join('')+(cp.length<6?`<span class="add" id="addStop">+</span>`:''));
+    $('custom').classList.toggle('hidden',S.palette!=='custom');
+  }
+  // sidebar
+  if(!busy($('bright').parentElement))$('bright').value=S.brightness; $('bv').textContent=S.brightness+'%';
+  const e=S.engine||'';
+  $('dot').className='dot '+(e==='running'?'ok':e.startsWith('error')?'err':'wait');
+  $('stxt').textContent=e==='running'?'Працює':e.startsWith('error')?'Помилка':'Запуск…'; $('stxt').title=e;
+  renderParts();renderDevices();renderSettings();
+  $('setupBanner').classList.toggle('hidden',S.parts_source!=='auto');
+  renderExtras();
+  renderOrgb();
+}
+
+function renderParts(){
+  if(!S.groups||busy($('parts')))return;
+  const ov=S.overrides||{},pals=Object.keys(S.palettes||{}).concat(['custom']);
+  setHTML($('parts'),S.groups.map(g=>{
+    const o=ov[g.id]||{},own=!!o.effect,f=FXI[o.effect]||{};
+    let h=`<div class="part${own?'':' follow'}" data-g="${esc(g.id)}"><div class="top"><b>${esc(g.label)}</b>
+      <select data-k="effect"><option value="">Як загальний</option>${FX.map(x=>`<option value="${x.id}"${o.effect===x.id?' selected':''}>${x.n}</option>`).join('')}</select></div>`;
+    if(own){
+      const comet=o.effect==='spin'&&o.spin_style==='comet';
+      h+='<div class="opts">';
+      if(f.u==='spin')h+=`<span>Стиль</span><select data-k="spin_style"><option value="palette"${!comet?' selected':''}>Палітра</option><option value="comet"${comet?' selected':''}>Комета</option></select>`;
+      if(f.u==='color'||comet)h+=`<span>Колір</span><input type="color" data-k="color" value="${okHex(o.color||S.color)}">`;
+      if(f.u==='palette'||(f.u==='spin'&&!comet))h+=`<span>Палітра</span><select data-k="palette">${pals.map(p=>`<option value="${esc(p)}"${(o.palette||S.palette)===p?' selected':''}>${esc(PAL_NAMES[p]||p)}</option>`).join('')}</select>`;
+      if(f.dir)h+=`<span>Напрямок</span><select data-k="direction">${Object.keys(DIR_N).map(d=>`<option value="${d}"${(o.direction||'forward')===d?' selected':''}>${DIR_N[d]}</option>`).join('')}</select>`;
+      if(o.effect!=='static'&&o.effect!=='screen')h+=`<span>Швидкість</span><input type="range" min="0" max="100" data-k="speed" value="${o.speed??S.speed}">`;
+      h+='</div>';
+    }
+    return h+'</div>';
+  }).join(''));
+}
+
+const SICO={ram:'<rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 17v3M12 17v3M17 17v3"/>',
+  gpu:'<rect x="2" y="6" width="20" height="11" rx="2"/><circle cx="9" cy="11.5" r="3"/><circle cx="16" cy="11.5" r="3"/>',
+  mobo:'<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>',
+  cable:'<path d="M4 7h16M4 10h16M4 13h16M4 16h16"/>',
+  fans:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 10c0-3 1-5 3-5M14 12c3 0 5 1 5 3M12 14c0 3-1 5-3 5M10 12c-3 0-5-1-5-3"/>',
+  aio_a:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 10c0-3 1-5 3-5M14 12c3 0 5 1 5 3M12 14c0 3-1 5-3 5M10 12c-3 0-5-1-5-3"/>',
+  aio_b:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 10c0-3 1-5 3-5M14 12c3 0 5 1 5 3M12 14c0 3-1 5-3 5M10 12c-3 0-5-1-5-3"/>',
+  case:'<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M9 15h6"/>',
+  bottom:'<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M8 19h8"/>'};
+
+function renderDevices(){
+  const segs=S.segments||[];
+  if(!segs.length){setHTML($('devs'),'<div class="hint">Пошук пристроїв…</div>');return}
+  const off=new Set(S.seg_off||[]);
+  setHTML($('devs'),segs.map(g=>{
+    const err=(g.status||'').startsWith('error');
+    return `<div class="part"><div class="dev"><div class="ico"><svg viewBox="0 0 24 24">${Object.prototype.hasOwnProperty.call(SICO,g.id)?SICO[g.id]:SICO.mobo}</svg></div>
+      <div class="nm"><b>${esc(g.label)}</b><small>${err?'⚠ '+esc(g.status):esc(g.leds)+' світлодіодів · '+esc(g.where)}</small></div>
+      <button class="btn" data-show="${esc(g.id)}">Показати</button>
+      <label class="toggle"><input type="checkbox" data-seg="${esc(g.id)}" ${off.has(g.id)?'':'checked'}><i></i></label></div></div>`}).join(''));
+}
+
+function renderSettings(){
+  if(S.segments&&!busy($('layout'))){
+    const lay=S.layout||{};
+    setHTML($('layout'),S.segments.map(g=>`<div class="lay"><span>${esc(g.label)}</span><input type="range" min="0" max="100" data-seg="${esc(g.id)}" value="${+(lay[g.id]??50)}"><small>${+(lay[g.id]??50)}</small><button class="btn" data-show="${esc(g.id)}">Показати</button></div>`).join(''));
+  }
+  $('autostart').checked=!!S.autostart;
+  const g=((S.gamma||{}).cable??2.2); if(!busy($('gcab').parentElement))$('gcab').value=g; $('gcabv').textContent=(+g).toFixed(1);
+  const FXN=Object.fromEntries(FX.map(f=>[f.id,'('+f.n.toLowerCase()+')']));
+  const v=(S.dram_lead||{})[S.effect]??S.dram_lead_ms??250;
+  $('leadfx').textContent=S.effect==='static'?'(для статичного не потрібна)':FXN[S.effect]||''; $('lead').disabled=S.effect==='static';
+  if(!busy($('lead').parentElement))$('lead').value=v; $('leadv').textContent=v+' мс';
+  const zs=S.zone_sizes||{};
+  if(document.activeElement!==$('z1'))$('z1').value=zs['Addressable RGB Header 1']??0;
+  if(document.activeElement!==$('z3'))$('z3').value=zs['Addressable RGB Header 3']??0;
+}
+
+// ---------------------------------------------------------------- preview (mirrors the engine)
+function hexrgb(h){return[1,3,5].map(i=>parseInt(h.substr(i,2),16))}
+function toOk(rgb){const [r,g,b]=rgb.map(v=>v/255);
+  let l=.4122214708*r+.5363325363*g+.0514459929*b,m=.2119034982*r+.6806995451*g+.1073969566*b,q=.0883024619*r+.2817188376*g+.6299787005*b;
+  [l,m,q]=[l,m,q].map(Math.cbrt);
+  return[.2104542553*l+.7936177850*m-.0040720468*q,1.9779984951*l-2.4285922050*m+.4505937099*q,.0259040371*l+.7827717662*m-.8086757660*q]}
+function fromOk(L,a,b){const l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,q=(L-.0894841775*a-1.2914855480*b)**3;
+  return[4.0767416621*l-3.3077115913*m+.2309699292*q,-1.2684380046*l+2.6097574011*m-.3413193965*q,-.0041960863*l-.7034186147*m+1.7076147010*q].map(v=>Math.min(1,Math.max(0,v))*255)}
+let palCache={k:null,v:null};
+function palStops(){
+  let st=S.palette==='custom'?(S.custom_palette||[]):((S.palettes||{})[S.palette]||["#ff0000","#00ff00","#0000ff"]);
+  const key=S.palette+st.join();
+  if(palCache.k===key)return palCache.v;
+  if(st.length===1)st=[st[0],st[0]];
+  if(st[0].toLowerCase()!==st[st.length-1].toLowerCase())st=st.concat(st.slice(0,-1).reverse());
+  palCache={k:key,v:st.map(h=>toOk(hexrgb(h)))};return palCache.v;
+}
+function pal(x){const st=palStops();x=((x%1)+1)%1;const seg=st.length-1,f=x*seg,i=Math.min(Math.floor(f),seg-1),u=f-i;
+  return fromOk(...[0,1,2].map(j=>(1-u)*st[i][j]+u*st[i+1][j]))}
+const per=(s,slow,fast)=>slow*Math.pow(fast/slow,s/100);
+function motion(t,p){const d=S.direction||'forward';if(d==='reverse'||d==='down')return t/p;if(d==='bounce')return Math.abs(((t/(2*p))%1)*2-1);return -t/p}
+const hsh=i=>{const x=Math.sin(i*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
+const vn=x=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return hsh(i)+(hsh(i+1)-hsh(i))*u};
+const enc=c=>c.map(v=>255*Math.pow(Math.max(0,v)/255,1/2.2)); // LED light shown on a gamma display
+function px(t,x,i){
+  const col=hexrgb(S.color),sp=S.speed,sgn=(S.direction==='reverse'||S.direction==='down')?-1:1;
+  switch(S.effect){
+    case 'breathing':{const p=per(sp,14,1.2);const v=.1+.9*(1-Math.cos(2*Math.PI*t/p))/2;return col.map(a=>a*v)}
+    case 'rainbow':return enc(pal(-motion(t,per(sp,120,2.5))));
+    case 'wave':return enc(pal(x+motion(t,per(sp,60,1.5))));
+    case 'spin':{const r=(x*4)%1,o=motion(t,per(sp,30,.6));
+      if(S.spin_style==='comet'){const q=(((r+o)%1)+1)%1,v=Math.pow(Math.max(0,1-q/.55),2.2);return col.map(a=>a*(.03+.97*v))}
+      return enc(pal(r+o))}
+    case 'meteor':{const p=per(sp,8,.8),head=((sgn*t/p)%1+1)%1,d=(((head-x)*sgn)%1+1)%1,v=d<.6?Math.exp(-d*9):0;return col.map(a=>a*v)}
+    case 'heartbeat':{const p=per(sp,2.2,.6),u=(t/p)%1;let v=Math.exp(-(((u-.05)/.045)**2))+.7*Math.exp(-(((u-.25)/.06)**2));v=.06+.94*Math.min(1,v);return col.map(a=>a*v)}
+    case 'ambiance':{const p=per(sp,180,20);return enc(pal(t/p+.12*Math.sin(2*Math.PI*x+t/p*3)))}
+    case 'twinkle':{const p=per(sp,6,.5),w=Math.pow(Math.max(0,Math.sin(2*Math.PI*(t/p*(.6+.8*hsh(i*5.7))+hsh(i*3.1)))),10),v=.06+.94*w;return enc(pal(hsh(i*1.3))).map(a=>a*v)}
+    case 'fire':{const s2=.6+5*sp/100;let h=.55*vn(x*9+t*s2)+.45*vn(x*23-t*s2*1.7+50);h=Math.max(0,Math.min(1,h*1.25-.1));return enc(pal(h*.5)).map(a=>a*(.15+.85*h))}
+    case 'scanner':{const p=per(sp,10,1),head=Math.abs(((t/(2*p))%1)*2-1),v=Math.pow(Math.max(0,1-Math.abs(x-head)/.14),1.6);return col.map(a=>a*(.03+.97*v))}
+    case 'fill':{const p=per(sp,12,1.2),step=Math.floor(t/p),u=(t/p)%1,c1=pal((step%6)/6),c2=pal(((step+1)%6)/6),xx=sgn>0?x:1-x,e=Math.min(1,Math.max(0,(u*1.1-xx)/.06));return enc(c1.map((a,j)=>a+(c2[j]-a)*e))}
+    case 'strobe':{const p=per(sp,1.5,.12);return((t/p)%1)<.08?col:[0,0,0]}
+    case 'music':{const lvl=.5+.5*Math.sin(t*3)*Math.sin(t*1.3);const bar=Math.max(0,Math.min(1,(lvl*1.25-x)*5));const v=.04+.26*lvl+.7*bar;return enc(pal(t/per(sp,60,4)+x*.35)).map(a=>a*v)}
+    case 'curtain':{const p=per(sp,10,1),step=Math.floor(t/p),u=(t/p)%1,c1=pal((step%6)/6),c2=pal(((step+1)%6)/6);let d=Math.abs(x-.5)*2;if(sgn<0)d=1-d;const e=Math.min(1,Math.max(0,(u*1.15-d)/.08));return enc(c1.map((a,j)=>a+(c2[j]-a)*e))}
+    case 'radar':{const p=per(sp,8,.8),beam=((sgn*t/p)%1+1)%1,d=(((beam-x)*sgn)%1+1)%1,v=Math.exp(-d*7);return col.map(a=>a*(.03+.97*v))}
+    case 'pulse':{const p=per(sp,6,.7),d=Math.abs(x-.5)*2,ph=t/p+(sgn<0?d:-d)*1.5,v=Math.pow(Math.max(0,Math.cos(2*Math.PI*ph)),3),rn=Math.floor(t/p-(sgn<0?0:d*1.5));return enc(pal(((rn%8)+8)%8/8)).map(a=>a*(.04+.96*v))}
+    case 'dynamic':{const p=per(sp,20,1.5),seg=Math.floor(x*5),seed=(seg*1.91)%7;return enc(pal(vn(t/p+seed*13)*1.7+seed))}
+    case 'screen':{const v=.5+.5*Math.sin(t*.7+x*3);return [40+90*v,60+60*(1-v),140*v+40]}
+    default:return col;
+  }
+}
+const cv=$('pv'),cx=cv.getContext('2d');
+function frame(){
+  if(S&&document.querySelector('#p-effects.on')){
+    const t=performance.now()/1000,k=S.brightness/100,W=cv.width;
+    for(let i=0,x=0;x<W;x+=4,i++){const c=px(t,x/W,i);cx.fillStyle=`rgb(${c.map(a=>a*k|0).join(',')})`;cx.fillRect(x,0,4,cv.height)}
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- wiring
+document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g)document.querySelector(`#nav button[data-p="${g.dataset.goto}"]`).click()});
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(window.RGBWizard)window.RGBWizard.cancel();
+  if(b.dataset.p==='wizard'&&window.RGBWizard)window.RGBWizard.open();
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p))};
+$('fxgrid').onclick=e=>{const b=e.target.closest('.fx');if(!b)return;const id=b.dataset.fx,patch={effect:id};
+  if(id==='fire'&&!/fire|lava/.test(S.palette))patch.palette='fire';
+  send(patch)};
+$('spinStyle').onclick=e=>{const b=e.target.closest('button');if(b)send({spin_style:b.dataset.s})};
+$('presets').onclick=e=>{const c=e.target.dataset.c;if(c)send({color:c})};
+$('picker').oninput=e=>send({color:e.target.value},120);
+$('speed').oninput=e=>send({speed:+e.target.value},120);
+$('bright').oninput=e=>send({brightness:+e.target.value},120);
+$('dir').onclick=e=>{const b=e.target.closest('button');if(b)send({direction:b.dataset.d})};
+$('pals').onclick=e=>{const p=e.target.closest('.pal');if(p)send({palette:p.dataset.p})};
+$('custom').addEventListener('input',e=>{const i=e.target.dataset.i;if(i===undefined)return;const cp=[...S.custom_palette];cp[+i]=e.target.value;e.target.parentElement.style.background=e.target.value;send({custom_palette:cp},120)});
+$('custom').addEventListener('click',e=>{
+  if(e.target.dataset.del!==undefined){e.preventDefault();send({custom_palette:S.custom_palette.filter((_,j)=>j!=+e.target.dataset.del)})}
+  else if(e.target.id==='addStop')send({custom_palette:[...S.custom_palette,'#ffffff']})});
+// parts
+function setPart(g,k,v){
+  const ov={...(S.overrides||{})};
+  if(k==='effect'){
+    if(!v)ov[g]={};
+    else{const cur=ov[g]&&ov[g].effect?ov[g]:{color:S.color,palette:S.palette,spin_style:S.spin_style||'palette',direction:S.direction||'forward',speed:S.speed};
+      ov[g]={...cur,effect:v};if(v==='fire'&&!/fire|lava/.test(ov[g].palette))ov[g].palette='fire'}
+  }else ov[g]={...(ov[g]||{}),[k]:v};
+  send({overrides:ov},k==='speed'||k==='color'?150:20);
+}
+$('parts').addEventListener('change',e=>{const k=e.target.dataset.k,p=e.target.closest('.part');if(k&&p&&e.target.type!=='range'&&e.target.type!=='color')setPart(p.dataset.g,k,e.target.value)});
+$('parts').addEventListener('input',e=>{const k=e.target.dataset.k,p=e.target.closest('.part');if(!k||!p)return;
+  if(e.target.type==='range')setPart(p.dataset.g,k,+e.target.value);else if(e.target.type==='color')setPart(p.dataset.g,k,e.target.value)});
+// devices
+$('devs').onchange=e=>{const g=e.target.dataset.seg;if(!g)return;const off=new Set(S.seg_off||[]);
+  if(e.target.checked)off.delete(g);else off.add(g);send({seg_off:[...off]})};
+$('devs').addEventListener('click',e=>{const g=e.target.dataset.show;if(g)api().show_segment(g)});
+// settings
+$('layout').addEventListener('input',e=>{const g=e.target.dataset.seg;if(!g)return;e.target.nextElementSibling.textContent=e.target.value;send({layout:{...S.layout,[g]:+e.target.value}},150)});
+$('layout').addEventListener('click',e=>{const g=e.target.dataset.show;if(g)api().show_segment(g)});
+$('autostart').onchange=async e=>{const r=await api().set_autostart(e.target.checked);if(r){S=r;render()}};
+$('gcab').oninput=e=>{$('gcabv').textContent=(+e.target.value).toFixed(1);send({gamma:{...(S.gamma||{}),cable:+e.target.value}},150)};
+$('lead').oninput=e=>{$('leadv').textContent=e.target.value+' мс';send({dram_lead:{...(S.dram_lead||{}),[S.effect]:+e.target.value}},150)};
+$('z1').onchange=e=>send({zone_sizes:{'Addressable RGB Header 1':Math.max(0,Math.min(500,+e.target.value||0))}},10);
+$('z3').onchange=e=>send({zone_sizes:{'Addressable RGB Header 3':Math.max(0,Math.min(500,+e.target.value||0))}},10);
+
+// ---------------------------------------------------------------- presets / notify / update / backup
+const PRESET_KEYS=['effect','color','brightness','speed','palette','custom_palette','spin_style','direction','overrides','seg_off'];
+let langSet=false;
+function renderExtras(){
+  const th=S.theme||'system';
+  document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===th));
+  if(LUMORA_THEME.get()!==th)LUMORA_THEME.set(th);
+  if(!langSet){langSet=true;const l=S.lang||RGBI18N.detect();RGBI18N.setLang(l);document.querySelectorAll('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));if(!S.lang)send({lang:l},10)}
+  const ps=S.presets||[], sel=$('presetSel'), cur=sel.value;
+  const h='<option value="">Пресети…</option>'+ps.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');
+  if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h;sel.value=cur}
+  $('presetDel').classList.toggle('hidden',sel.value==='');
+  const nt=S.notify||{};
+  $('ntEnabled').checked=nt.enabled!==false;
+  if(document.activeElement!==$('ntDone'))$('ntDone').value=nt.done||'#00e05a';
+  if(document.activeElement!==$('ntAttn'))$('ntAttn').value=nt.attention||'#ffb000';
+  $('ntHooks').checked=!!S.hooks;
+  $('appVer').textContent=S.app_version?('v'+S.app_version):'';
+  const u=S.update;
+  if(u&&u.available){$('updStatus').textContent='Доступна версія '+u.version;$('updVer').textContent='v'+u.version}
+  else if(u){$('updStatus').textContent='У тебе остання версія'}
+  $('updInstall').classList.toggle('hidden',!(u&&u.available));
+  $('updBanner').classList.toggle('hidden',!(u&&u.available));
+}
+$('themeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.t;if(S)S.theme=v;send({theme:v},10);LUMORA_THEME.set(v)};
+$('langSeg').onclick=async e=>{const b=e.target.closest('button');if(!b||b.classList.contains('on'))return;await api().update({lang:b.dataset.l});location.reload()};
+$('presetSel').onchange=e=>{const i=e.target.value;$('presetDel').classList.toggle('hidden',i==='');
+  if(i!==''){const p=(S.presets||[])[+i];if(p)send(p.settings,10)}};
+$('presetSave').onclick=()=>{
+  const box=$('presetNew');
+  if(box.classList.contains('hidden')){box.classList.remove('hidden');$('presetName').focus();$('presetSave').textContent='Зберегти';return}
+  const name=$('presetName').value.trim(); if(!name){$('presetName').focus();return}
+  const settings={};PRESET_KEYS.forEach(k=>{if(S[k]!==undefined)settings[k]=JSON.parse(JSON.stringify(S[k]))});
+  const ps=(S.presets||[]).filter(p=>p.name!==name).concat([{name,settings}]);
+  send({presets:ps},10);$('presetName').value='';box.classList.add('hidden');$('presetSave').textContent='Зберегти як…';
+};
+$('presetName').addEventListener('keydown',e=>{if(e.key==='Enter')$('presetSave').click();if(e.key==='Escape'){$('presetNew').classList.add('hidden');$('presetSave').textContent='Зберегти як…'}});
+$('presetDel').onclick=()=>{const i=$('presetSel').value;if(i==='')return;const ps=(S.presets||[]).filter((_,j)=>j!=+i);$('presetSel').value='';send({presets:ps},10)};
+$('ntEnabled').onchange=e=>send({notify:{...(S.notify||{}),enabled:e.target.checked}},10);
+$('ntDone').oninput=e=>send({notify:{...(S.notify||{}),done:e.target.value}},200);
+$('ntAttn').oninput=e=>send({notify:{...(S.notify||{}),attention:e.target.value}},200);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ntest]');if(b)api().notify_test(b.dataset.ntest)});
+$('ntHooks').onchange=async e=>{try{const r=await api().set_hooks(e.target.checked);S.hooks=r;
+  $('ntMsg').textContent=r?'Хуки підключено: корпус блимне, коли агент закінчить відповідь або чекатиме на тебе.':'Хуки вимкнено.'}
+  catch(err){$('ntMsg').textContent='Помилка: '+err;e.target.checked=!e.target.checked}};
+async function doCheck(){$('updStatus').textContent='Перевіряю…';try{S.update=await api().check_update();renderExtras()}catch(err){$('updStatus').textContent='Не вдалося перевірити: '+err}}
+async function doInstall(){$('updStatus').textContent='Завантажую оновлення… програма перезапуститься';try{await api().install_update()}catch(err){$('updStatus').textContent='Помилка оновлення: '+err}}
+$('updCheck').onclick=doCheck;$('updInstall').onclick=doInstall;$('updInstall2').onclick=doInstall;
+$('cfgExport').onclick=async()=>{try{const p=await api().export_settings();$('cfgMsg').textContent=p?'Збережено: '+p:''}catch(err){$('cfgMsg').textContent='Помилка: '+err}};
+$('cfgImport').onclick=async()=>{try{const p=await api().import_settings();if(p){$('cfgMsg').textContent='Імпортовано з '+p+'. Застосовую…';setTimeout(poll,1500)}}catch(err){$('cfgMsg').textContent='Помилка: '+err}};
+
+// ---------------------------------------------------------------- vendor software & device exclusion
+let VEND=[];
+const DTYPE={0:'Материнка',1:"Оперативна пам'ять",2:'Відеокарта',3:'Охолодження',4:'Світлодіодна стрічка',5:'Клавіатура',6:'Мишка',7:'Килимок',
+  8:'Гарнітура',9:'Підставка для гарнітури',10:'Геймпад',11:'Освітлення',12:'Колонки',14:'Накопичувач',15:'Корпус',16:'Мікрофон',17:'Аксесуар',18:'Кейпад'};
+async function refreshVendors(){try{VEND=await api().vendor_status()||[];renderVendors();renderOrgb()}catch(e){}}
+function renderVendors(){
+  const aura=VEND.find(v=>v.id==='aura');
+  $('auraBanner').classList.toggle('hidden',!(aura&&aura.running));
+  setHTML($('vendors'),VEND.length?VEND.map(v=>{
+    let st,btn='';
+    if(v.controllable){
+      if(v.running){st='⚠ Працює і конфліктує з Lumora';btn=`<button class="btn primary" data-vend="${v.id}" data-off="1">Вимкнути</button>`}
+      else{st='Вимкнено — не заважає';btn=`<button class="btn" data-vend="${v.id}" data-off="0">Повернути</button>`}
+    }else st=v.brands.length?'Працює. Виключи пристрої цього бренду на сторінці «Пристрої» або вимкни в ній підсвітку':'Працює. Вимкни в ній керування підсвіткою або закрий її';
+    return `<div class="row set"><div class="d">${esc(v.name)}<small>${esc(st)}</small></div>${btn}</div>`}).join('')
+    :'<div class="hint">Інших програм підсвітки не знайдено — конфліктів немає.</div>');
+}
+function vendorFor(d){const s=(d.name+' '+(d.vendor||'')).toLowerCase();return VEND.find(v=>v.running&&v.brands.some(b=>s.includes(b.toLowerCase())))}
+function renderOrgb(){
+  if(!S)return;
+  const list=S.device_list||[],ex=S.excluded_devices||[];
+  const rows=list.map(d=>{const v=vendorFor(d);const t=DTYPE[d.type]??'Пристрій';
+    return `<div class="part"><div class="dev"><div class="nm"><b>${esc(d.name)}</b><small>${esc(t)} · ${+d.leds} світлодіодів${v?` · <span style="color:var(--warn)">керує ${esc(v.name)} — радимо виключити</span>`:''}</small></div>
+      <span class="hint">Керувати</span><label class="toggle"><input type="checkbox" data-orgb="${esc(d.name)}" checked><i></i></label></div></div>`});
+  const gone=ex.filter(n=>!list.some(d=>d.name===n)).map(n=>`<div class="part follow"><div class="dev"><div class="nm"><b>${esc(n)}</b><small>Виключено — ним керує програма виробника</small></div>
+      <span class="hint">Керувати</span><label class="toggle"><input type="checkbox" data-orgb="${esc(n)}"><i></i></label></div></div>`);
+  const checking=Date.now()-(window.__orgbChanged||0)<25000||S.engine!=='running';
+  const missing=(S.watch_devices||[]).filter(n=>!list.some(d=>d.name===n)&&!ex.includes(n)).map(n=>`<div class="part"><div class="dev"><div class="nm"><b>${esc(n)}</b>
+      <small${checking?'':' style="color:var(--warn)"'}>${checking?'Перевіряю, чи OpenRGB бачить пристрій…':'Не знайдено: OpenRGB не зміг підключитися — швидше за все, пристроєм зараз керує програма виробника. Вимкни «Керувати», щоб повернути як було.'}</small></div>
+      <span class="hint">Керувати</span><label class="toggle"><input type="checkbox" data-orgb="${esc(n)}" checked><i></i></label></div></div>`);
+  setHTML($('orgbDevs'),rows.concat(missing,gone).join('')||'<div class="hint">Пошук пристроїв…</div>');
+}
+$('auraOff').onclick=async()=>{$('auraOff').disabled=true;try{VEND=await api().set_vendor_disabled('aura',true);renderVendors()}catch(e){} $('auraOff').disabled=false};
+$('vendors').addEventListener('click',async e=>{const b=e.target.closest('[data-vend]');if(!b)return;b.disabled=true;
+  try{VEND=await api().set_vendor_disabled(b.dataset.vend,b.dataset.off==='1');renderVendors();
+    $('vendMsg').textContent=b.dataset.off==='1'?'Вимкнено. Повернути можна тут же кнопкою «Повернути».':'Повернуто.'}
+  catch(err){$('vendMsg').textContent='Помилка: '+err}});
+$('orgbDevs').addEventListener('change',async e=>{const n=e.target.dataset.orgb;if(!n)return;const excl=!e.target.checked;
+  window.__orgbChanged=Date.now();
+  $('orgbMsg').textContent=(excl?'Виключаю ':'Повертаю ')+n+'… OpenRGB перезапускається';
+  try{await api().set_device_excluded(n,excl);setTimeout(()=>{poll();$('orgbMsg').textContent=excl?'Готово: OpenRGB більше не чіпає цей пристрій.':'Готово: пристрій знову під керуванням Lumora.'},9000)}
+  catch(err){$('orgbMsg').textContent='Помилка: '+err;e.target.checked=!e.target.checked}});
+document.addEventListener('click',e=>{const b=e.target.closest('#nav button');if(b&&(b.dataset.p==='settings'||b.dataset.p==='devices'))refreshVendors()});
+setInterval(refreshVendors,20000);setTimeout(refreshVendors,1500);
+
+// ---------------------------------------------------------------- phone remote
+let RM=null;
+async function refreshRemote(){try{RM=await api().remote_status();renderRemote()}catch(e){}}
+function renderRemote(){
+  if(!RM)return; $('rmOn').checked=!!RM.enabled; let h='';
+  const pub=RM.network&&RM.network!=='Private'&&RM.network!=='DomainAuthenticated';
+  if(RM.enabled&&pub) h=`<div class="set"><div class="d" style="color:var(--warn)">Windows вважає цю мережу «Публічною», тому керування з телефона вимкнено з міркувань безпеки.<small>Якщо це твоя домашня мережа, познач її як приватну — це рекомендоване налаштування для дому.</small></div>
+      <div style="margin-top:10px"><button class="btn primary" id="rmPrivate">Зробити мережу приватною</button></div></div>`;
+  else if(RM.running) h=`<div class="set" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <div style="background:#fff;border-radius:12px;padding:6px;width:180px;height:180px">${/^<\?xml|^<svg/.test(RM.qr)?RM.qr.replace('<svg','<svg width="168" height="168"'):''}</div>
+      <div class="d" style="flex:1;min-width:200px">Наведи камеру телефона на QR-код<small>Телефон має бути в тій самій Wi-Fi мережі. Сторінку можна додати на головний екран.</small>
+        <small style="margin-top:8px;word-break:break-all"><code>${esc(RM.url.split('?')[0])}</code></small>
+        <div style="margin-top:12px"><button class="btn" id="rmReset">Скинути ключ</button></div>
+        <small style="margin-top:6px">Скидання відключає всі телефони — їм треба буде відсканувати новий QR-код.</small></div></div>`;
+  else if(RM.enabled) h=`<div class="hint" style="margin-top:8px">Запускаю…</div>`;
+  setHTML($('rmBody'),h);
+}
+$('rmOn').onchange=async e=>{$('rmMsg').textContent='';try{RM=await api().set_remote(e.target.checked);renderRemote()}
+  catch(err){if(String(err).includes('public-network')){RM=await api().remote_status();renderRemote()}else{$('rmMsg').textContent='Помилка: '+err;e.target.checked=false}}};
+$('rmBody').addEventListener('click',async e=>{
+  if(e.target.id==='rmPrivate'){e.target.disabled=true;RM=await api().make_network_private();if(RM.enabled&&RM.network==='Private'){try{RM=await api().set_remote(true)}catch(_){}}renderRemote()}
+  if(e.target.id==='rmReset'){RM=await api().reset_remote_key();renderRemote();$('rmMsg').textContent='Ключ скинуто. Відскануй новий QR-код на телефонах.'}});
+document.addEventListener('click',e=>{const b=e.target.closest('#nav button');if(b&&b.dataset.p==='settings')refreshRemote()});
+setTimeout(refreshRemote,1200);
+
+async function poll(){try{if(api()&&!Object.keys(pending).length){const r=await api().state();S=r;render()}}catch(e){}
+  setTimeout(poll,S&&S.engine==='running'?3000:800)}
+window.addEventListener('pywebviewready',poll);
+requestAnimationFrame(frame);
+</script>
+<script src="wizard.js"></script>
+<script>
+// Tauri bridge: same API the UI used with pywebview
+(function(){
+  if(!window.__TAURI__) return;
+  const inv=window.__TAURI__.core.invoke;
+  window.pywebview={api:{
+    state:()=>inv('state'), update:(p)=>inv('update',{patch:p}),
+    show_segment:(s)=>inv('show_segment',{seg:s}), wizard_info:()=>inv('wizard_info'),
+    export_settings:()=>inv('export_settings'), import_settings:()=>inv('import_settings'),
+    check_update:()=>inv('check_update'), install_update:()=>inv('install_update'),
+    notify_test:(k)=>inv('notify_test',{kind:k}), set_hooks:(on)=>inv('set_hooks',{on}),
+    vendor_status:()=>inv('vendor_status'), set_vendor_disabled:(id,d)=>inv('set_vendor_disabled',{id,disabled:d}),
+    set_device_excluded:(n,x)=>inv('set_device_excluded',{name:n,excluded:x}),
+    remote_status:()=>inv('remote_status'), set_remote:(on)=>inv('set_remote',{on}), reset_remote_key:()=>inv('reset_remote_key'),
+    make_network_private:()=>inv('make_network_private'), test_pattern:(p)=>inv('test_pattern',{pattern:p}), set_autostart:(on)=>inv('set_autostart_cmd',{on})}};
+  window.dispatchEvent(new Event('pywebviewready'));
+})();
+</script>
+</body>
+</html>

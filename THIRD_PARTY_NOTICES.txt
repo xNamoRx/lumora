@@ -1,0 +1,10 @@
+Lumora bundles the following third-party software, each running as a separate program.
+
+OpenRGB 1.1 — https://openrgb.org
+  License: GNU General Public License v2.0 (see openrgb\LICENSE-GPL-2.0.txt)
+  Source code: https://codeberg.org/OpenRGB/OpenRGB (tag release_1.1)
+  Distributed unmodified. Lumora talks to it over its network SDK.
+
+PawnIO 2.2.0 — https://pawnio.eu
+  Signed driver installer by namazso, distributed unmodified (pawnio\PawnIO_setup.exe).
+  Installed only if not already present; needed for RAM lighting (SMBus access).
