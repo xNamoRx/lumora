@@ -295,20 +295,35 @@ input[type=number]{width:90px;background:var(--panel2);border:1px solid var(--li
 
     <!-- ================= SETTINGS ================= -->
     <section class="page" id="p-settings">
-      <div class="head"><div><h1>Налаштування</h1><p>Розташування, калібрування та запуск.</p></div></div>
-      <div class="split" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)">
-        <div class="card"><h2>Розташування в корпусі</h2>
-          <div class="hint" style="margin:-4px 0 10px">Висота кожної частини для ефектів «Вгору/Вниз»: 0 — низ, 100 — верх. «Показати» підсвітить частину білим.</div>
-          <div id="layout"></div></div>
+      <div class="head"><div><h1>Налаштування</h1><p>Залізо ліворуч, сама програма праворуч.</p></div></div>
+      <div class="split" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
         <div>
-          <div class="card"><h2>Керування з телефона</h2>
-            <div class="row set"><div class="d">Керувати з телефона<small>Сторінка в браузері телефона в домашній Wi-Fi мережі</small></div>
-              <label class="toggle"><input type="checkbox" id="rmOn"><i></i></label></div>
-            <div id="rmBody"></div>
-            <div class="msg" id="rmMsg"></div></div>
+          <div class="card"><h2>Розташування в корпусі</h2>
+            <div class="hint" style="margin:-4px 0 10px">Висота кожної частини для ефектів «Вгору/Вниз»: 0 — низ, 100 — верх. «Показати» підсвітить частину білим.</div>
+            <div id="layout"></div></div>
+          <div class="card"><h2>Підключення</h2>
+            <div class="row set"><div class="d">Кабель живлення<small>Роз'єм ARGB 1, світлодіодів</small></div><input type="number" id="z1" min="0" max="500"></div>
+            <div class="row set"><div class="d">Вентилятори та корпус<small>Роз'єм ARGB 3, світлодіодів</small></div><input type="number" id="z3" min="0" max="500"></div>
+            <div class="row set"><div class="d">Описати підсвітку заново<small>Роз'єми, частини, вентилятори, висота в корпусі</small></div>
+              <button class="btn" data-goto="wizard">Запустити</button></div></div>
+          <div class="card"><h2>Калібрування</h2>
+            <div class="set"><div class="t row"><div class="d">Корекція кольору кабелю<small>Більше — насиченіші відтінки на кабелі</small></div><small id="gcabv" style="color:var(--muted)"></small></div>
+              <input type="range" id="gcab" min="1" max="3" step="0.1"></div>
+            <div class="set"><div class="row"><div class="d">Синхронізація пам'яті <span id="leadfx" style="color:var(--muted)"></span><small>Окремо для кожного ефекту. Запізнюється — збільш, спішить — зменш</small></div><small id="leadv" style="color:var(--muted)"></small></div>
+              <input type="range" id="lead" min="0" max="1000" step="25"></div></div>
           <div class="card"><h2>Програми підсвітки виробників</h2>
             <div id="vendors"><div class="hint">Перевіряю…</div></div>
             <div class="msg" id="vendMsg"></div></div>
+        </div>
+        <div>
+          <div class="card"><h2>Програма</h2>
+            <div class="row set"><div class="d">Запускати з Windows<small>Тихо в треї, з правами адміністратора</small></div>
+              <label class="toggle"><input type="checkbox" id="autostart"><i></i></label></div>
+            <div class="row set"><div class="d">Lumora <span id="appVer"></span><small id="updStatus">Ще не перевірялося</small></div>
+              <div style="display:flex;gap:8px"><button class="btn" id="updCheck">Перевірити</button><button class="btn primary hidden" id="updInstall">Встановити</button></div></div>
+            <div class="row set"><div class="d">Експорт і імпорт налаштувань<small>Ефекти, пресети, частини корпусу, калібрування — в один файл</small></div>
+              <div style="display:flex;gap:8px"><button class="btn" id="cfgExport">Експорт</button><button class="btn" id="cfgImport">Імпорт</button></div></div>
+            <div class="msg" id="cfgMsg"></div></div>
           <div class="card"><h2>Сповіщення</h2>
             <div class="row set"><div class="d">Блимати при сповіщеннях<small>Корпус пульсує кольором поверх ефекту</small></div>
               <label class="toggle"><input type="checkbox" id="ntEnabled"><i></i></label></div>
@@ -331,27 +346,11 @@ input[type=number]{width:90px;background:var(--panel2);border:1px solid var(--li
               <p>Інші програми й скрипти на цьому ПК можуть блимати запитом <code>http://127.0.0.1:47820/notify/done</code> із заголовком
                 <code>X-Lumora: 1</code> (або <code>/attention</code>, або <code>/%23ff00ff</code> для будь-якого кольору). Детальніше — у файлі «Сповіщення.md» у папці програми.</p>
             </div></details></div>
-          <div class="card"><h2>Оновлення</h2>
-            <div class="row set"><div class="d">Lumora <span id="appVer"></span><small id="updStatus">Ще не перевірялося</small></div>
-              <div style="display:flex;gap:8px"><button class="btn" id="updCheck">Перевірити</button><button class="btn primary hidden" id="updInstall">Встановити</button></div></div></div>
-          <div class="card"><h2>Резервна копія</h2>
-            <div class="row set"><div class="d">Експорт і імпорт налаштувань<small>Ефекти, пресети, частини корпусу, калібрування — в один файл</small></div>
-              <div style="display:flex;gap:8px"><button class="btn" id="cfgExport">Експорт</button><button class="btn" id="cfgImport">Імпорт</button></div></div>
-            <div class="msg" id="cfgMsg"></div></div>
-          <div class="card"><h2>Майстер налаштування</h2>
-            <div class="row set"><div class="d">Описати підсвітку заново<small>Роз'єми, частини, вентилятори, висота в корпусі</small></div>
-              <button class="btn" data-goto="wizard">Запустити</button></div></div>
-          <div class="card"><h2>Запуск</h2>
-            <div class="row set"><div class="d">Запускати з Windows<small>Тихо в треї, з правами адміністратора</small></div>
-              <label class="toggle"><input type="checkbox" id="autostart"><i></i></label></div></div>
-          <div class="card"><h2>Калібрування</h2>
-            <div class="set"><div class="t row"><div class="d">Корекція кольору кабелю<small>Більше — насиченіші відтінки на кабелі</small></div><small id="gcabv" style="color:var(--muted)"></small></div>
-              <input type="range" id="gcab" min="1" max="3" step="0.1"></div>
-            <div class="set"><div class="row"><div class="d">Синхронізація пам'яті <span id="leadfx" style="color:var(--muted)"></span><small>Окремо для кожного ефекту. Запізнюється — збільш, спішить — зменш</small></div><small id="leadv" style="color:var(--muted)"></small></div>
-              <input type="range" id="lead" min="0" max="1000" step="25"></div></div>
-          <div class="card"><h2>Підключення</h2>
-            <div class="row set"><div class="d">Кабель живлення<small>Роз'єм ARGB 1, світлодіодів</small></div><input type="number" id="z1" min="0" max="500"></div>
-            <div class="row set"><div class="d">Вентилятори та корпус<small>Роз'єм ARGB 3, світлодіодів</small></div><input type="number" id="z3" min="0" max="500"></div></div>
+          <div class="card"><h2>Керування з телефона</h2>
+            <div class="row set"><div class="d">Керувати з телефона<small>Сторінка в браузері телефона в домашній Wi-Fi мережі</small></div>
+              <label class="toggle"><input type="checkbox" id="rmOn"><i></i></label></div>
+            <div id="rmBody"></div>
+            <div class="msg" id="rmMsg"></div></div>
         </div>
       </div>
     </section>

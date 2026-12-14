@@ -58,7 +58,7 @@
     'Як загальний': 'Same as global',
     'Кожна частина з підсвіткою окремо. Вимкнена частина гасне, решта працює далі.': 'Every lit part separately. A part that is switched off goes dark, the rest keeps running.',
     // settings
-    'Розташування, калібрування та запуск.': 'Layout, calibration and startup.', 'Розташування в корпусі': 'Position in the case',
+    'Розташування, калібрування та запуск.': 'Layout, calibration and startup.', 'Залізо ліворуч, сама програма праворуч.': 'Hardware on the left, the app itself on the right.', 'Програма': 'App', 'Розташування в корпусі': 'Position in the case',
     'Висота кожної частини для ефектів «Вгору/Вниз»: 0 — низ, 100 — верх. «Показати» підсвітить частину білим.':
       'Height of each part for the Up/Down effects: 0 = bottom, 100 = top. “Show” lights the part white.',
     'Сповіщення': 'Notifications', 'Блимати при сповіщеннях': 'Flash on notifications', 'Корпус пульсує кольором поверх ефекту': 'The case pulses a colour on top of the effect',

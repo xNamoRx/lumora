@@ -13,7 +13,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 
 const TASK: &str = "Lumora";
-// Developer convenience for debug builds only: RGB_STUDIO_DEV_OPENRGB points at a local OpenRGB.exe.
+// Developer convenience for debug builds only: LUMORA_DEV_OPENRGB points at a local OpenRGB.exe.
 // An elevated release build never runs files from user-writable locations.
 
 pub struct AppState {
@@ -75,7 +75,7 @@ fn find_openrgb(app: &AppHandle) -> Option<PathBuf> {
         c.push(r.join("openrgb").join("OpenRGB.exe"));
     }
     #[cfg(debug_assertions)]
-    if let Ok(p) = std::env::var("RGB_STUDIO_DEV_OPENRGB") {
+    if let Ok(p) = std::env::var("LUMORA_DEV_OPENRGB") {
         c.push(PathBuf::from(p));
     }
     c.into_iter().find(|p| p.exists())

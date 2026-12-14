@@ -64,7 +64,7 @@ pub async fn export_settings(app: AppHandle) -> Result<String, String> {
     let path = fp.into_path().map_err(|e| e.to_string())?;
     let st = app.state::<AppState>();
     let mut v = st.engine.config_json();
-    v["_rgb_studio"] = json!({"version": app.package_info().version.to_string()});
+    v["_lumora"] = json!({"version": app.package_info().version.to_string()});
     // the phone-remote key belongs to this PC only — never put it in a file that may be shared
     if let Some(r) = v.get_mut("remote").and_then(|r| r.as_object_mut()) {
         r.remove("token");
@@ -83,7 +83,8 @@ pub async fn import_settings(app: AppHandle) -> Result<String, String> {
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
     let mut v: Value = serde_json::from_str(&text).map_err(|e| format!("файл не є JSON: {e}"))?;
     if let Some(o) = v.as_object_mut() {
-        o.remove("_rgb_studio");
+        o.remove("_lumora");
+        o.remove("_rgb_studio"); // files exported before the rename
     }
     // keep this PC's own phone-remote settings and key
     v["remote"] = app.state::<AppState>().engine.config_json()["remote"].clone();
