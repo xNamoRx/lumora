@@ -1,6 +1,6 @@
 [package]
 name = "lumora"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2021"
 description = "Lumora — lighting control for the whole PC case"
 license = "MIT"

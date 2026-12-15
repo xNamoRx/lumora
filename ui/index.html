@@ -594,8 +594,8 @@ function px(t,x,i){
     case 'relay':{const p=per(sp,14,1.8),np=5,r0=Math.floor(x*np),r=sgn<0?np-1-r0:r0,v=Math.pow((1-Math.cos(2*Math.PI*(t/p-r/np)))/2,1.8);return enc(pal(r/np)).map(a=>a*(.04+.96*v))}
     case 'comet2':{const r=(x*4)%1,o=motion(t,per(sp,30,.6)),tl=hd=>Math.pow(Math.max(0,1-((((r+o+hd)%1)+1)%1)/.42),2.2),a=tl(0),b=tl(.5),ca=pal(0),cb=pal(.5);
       return enc(ca.map((c,j)=>Math.min(255,(c+cb[j])*.012+c*a+cb[j]*b)))}
-    case 'orbit':{const r=(x*4)%1,o=motion(t,per(sp,30,.6)),bm=q=>{const tl=Math.max(0,1-q/.5),fr=Math.min(1,Math.max(0,(q-.94)/.06));return Math.max(tl*tl*(3-2*tl),fr*fr)},
-      m=v=>((v%1)+1)%1,a=bm(m(r+o)),b=bm(m(r+o+.5)),w=a/(a+b+1e-4),v=.14+.86*Math.max(a,b),ca=pal(0),cb=pal(.5);return enc(cb.map((c,j)=>(c+(ca[j]-c)*w)*v))}
+    case 'orbit':{const r=(x*4)%1,o=motion(t,per(sp,30,.6)),ss=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)},bm=q=>Math.max(ss((q-.8)/.2),ss(1-q/.5)),
+      m=v=>((v%1)+1)%1,th=m(r+o),w=.5+.5*Math.cos(2*Math.PI*th),v=.18+.82*Math.max(bm(th),bm(m(th+.5))),ca=pal(0),cb=pal(.5);return enc(cb.map((c,j)=>(c+(ca[j]-c)*w)*v))}
     default:return col;
   }
 }

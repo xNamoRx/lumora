@@ -333,23 +333,18 @@ pub fn render(c: &Ctx, leds: &[Led], idx: &[usize], out: &mut [Rgbf]) {
             }
         }
         "orbit" => {
-            // smooth twin comets: long soft tails over half a ring each, colours flow into each other, no dark gaps
+            // smooth twin comets: no hard edges anywhere (a 14-LED ring shows any sharp edge as steps)
             let p = speed_period(sp, 30.0, 0.6);
             let d = match dir { "up" => "forward", "down" => "reverse", x => x };
             let off = motion(t, p, d);
             let (ca, cb) = (c.lut.at(0.0), c.lut.at(0.5));
-            let bump = |q: f32| {
-                // q = distance behind the head (0..1); soft 6 % glow in front of the head
-                let tail = (1.0 - q / 0.5).max(0.0);
-                let front = ((q - 0.94) / 0.06).clamp(0.0, 1.0);
-                (tail * tail * (3.0 - 2.0 * tail)).max(front * front)
-            };
+            let ss = |x: f32| { let x = x.clamp(0.0, 1.0); x * x * (3.0 - 2.0 * x) };
+            // q = distance behind the head: soft rise over 20 % of the ring in front, smooth fall over half a ring behind
+            let bump = |q: f32| ss((q - 0.8) / 0.2).max(ss(1.0 - q / 0.5));
             for j in 0..n {
-                let x = pos(j);
-                let a = bump((x + off).rem_euclid(1.0));
-                let b = bump((x + off + 0.5).rem_euclid(1.0));
-                let w = a / (a + b + 1e-4);
-                let v = 0.14 + 0.86 * a.max(b);
+                let th = (pos(j) + off).rem_euclid(1.0);
+                let w = 0.5 + 0.5 * (TAU * th).cos(); // 1 = colour A (head A), 0 = colour B (head B)
+                let v = 0.18 + 0.82 * bump(th).max(bump((th + 0.5).rem_euclid(1.0)));
                 put(j, [0, 1, 2].map(|i| (cb[i] + (ca[i] - cb[i]) * w) * v * k));
             }
         }
