@@ -56,7 +56,7 @@
     '«Як загальний» — частина повторює ефект зі сторінки «Ефекти». Або задай частині свій ефект.':
       '“Same as global” — the part follows the effect from the Effects page. Or give the part its own effect.',
     'Як загальний': 'Same as global',
-    'Кожна частина з підсвіткою окремо. Вимкнена частина гасне, решта працює далі.': 'Every lit part separately. A part that is switched off goes dark, the rest keeps running.',
+    'Кожна частина з підсвіткою окремо. Вимкнена частина гасне, решта працює далі. Якщо вентилятор стоїть під іншим кутом і ефект на ньому зсунутий — підкрути «Поворот кільця».': 'Every lit part separately. A part that is switched off goes dark, the rest keeps running. If a fan is mounted at another angle and the effect looks shifted on it, adjust “Ring rotation”.',
     // settings
     'Розташування, калібрування та запуск.': 'Layout, calibration and startup.', 'Залізо ліворуч, сама програма праворуч.': 'Hardware on the left, the app itself on the right.', 'Програма': 'App', 'Розташування в корпусі': 'Position in the case',
     'Висота кожної частини для ефектів «Вгору/Вниз»: 0 — низ, 100 — верх. «Показати» підсвітить частину білим.':
@@ -79,7 +79,7 @@
     '(для статичного не потрібна)': '(not needed for static)', 'мс': 'ms',
     'Підключення': 'Connections', "Роз'єм ARGB 1, світлодіодів": 'ARGB header 1, LEDs', "Роз'єм ARGB 3, світлодіодів": 'ARGB header 3, LEDs',
     'Вентилятори та корпус': 'Fans and case', 'Мова': 'Language', 'Мова інтерфейсу': 'Interface language',
-    'Вигляд і мова': 'Appearance and language', 'Тема': 'Theme', 'Як у Windows': 'Same as Windows', 'Темна': 'Dark', 'Світла': 'Light',
+    'Вигляд і мова': 'Appearance and language', 'Поворот кільця': 'Ring rotation', 'Навпаки': 'Reverse', 'Тема': 'Theme', 'Як у Windows': 'Same as Windows', 'Темна': 'Dark', 'Світла': 'Light',
     'Темна, світла або як у Windows': 'Dark, light or same as Windows',
     // wizard
     'Опиши підсвітку цього ПК крок за кроком.': "Describe this PC's lighting step by step.",

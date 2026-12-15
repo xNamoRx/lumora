@@ -399,7 +399,7 @@ impl Engine {
                     (_, Some(d)) => (d.leds, d.name.clone()),
                     _ => (0, String::new()),
                 };
-                json!({"id": p.id, "label": p.label, "leds": n, "where": where_,
+                json!({"id": p.id, "label": p.label, "leds": n, "where": where_, "ring": p.ring,
                        "kind": dev.map(|d| layout::kind_str(d.kind)).unwrap_or("default"),
                        "status": dev.and_then(|d| status.get(&d.name)).cloned().unwrap_or("-".into())})
             })

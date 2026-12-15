@@ -65,6 +65,16 @@ pub struct Part {
     pub group: Option<String>,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct RingAdj {
+    /// Where the first LED sits, in degrees (0–359).
+    #[serde(default)]
+    pub offset: f32,
+    /// LEDs run the other way round.
+    #[serde(default)]
+    pub reverse: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Group {
     pub id: String,
@@ -99,6 +109,9 @@ pub struct Config {
     pub zone_sizes: BTreeMap<String, u32>,
     #[serde(default)]
     pub layout: BTreeMap<String, u32>,
+    /// Per-fan ring tuning (part id → rotation / direction) for fans mounted at a different angle.
+    #[serde(default)]
+    pub rings: BTreeMap<String, RingAdj>,
     #[serde(default)]
     pub gamma: BTreeMap<String, f32>,
     #[serde(default = "d_lead")]
@@ -222,6 +235,10 @@ impl Config {
         }
         let layout: Vec<(String, u32)> = self.layout.iter().map(|(k, v)| (ident(k), (*v).min(100))).collect();
         self.layout = layout.into_iter().collect();
+        let rings: Vec<(String, RingAdj)> = self.rings.iter().take(64)
+            .map(|(k, v)| (ident(k), RingAdj { offset: if v.offset.is_finite() { v.offset.rem_euclid(360.0) } else { 0.0 }, reverse: v.reverse }))
+            .collect();
+        self.rings = rings.into_iter().collect();
         for g in self.gamma.values_mut() {
             *g = g.clamp(0.5, 4.0);
         }
