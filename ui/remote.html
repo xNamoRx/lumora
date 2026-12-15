@@ -96,10 +96,11 @@ const T={uk:{bright:'Яскравість',color:'Колір',effect:'Ефект
 const FX=[['static','Статичний','Static'],['breathing','Дихання','Breathing'],['heartbeat','Серцебиття','Heartbeat'],['rainbow','Веселка','Rainbow'],
   ['wave','Хвиля','Wave'],['spin','Обертання','Spin'],['meteor','Метеор','Meteor'],['scanner','Сканер','Scanner'],['fill','Заповнення','Fill'],
   ['ambiance','Ambiance','Ambiance'],['twinkle','Зорі','Twinkle'],['fire','Вогонь','Fire'],['music','Під музику','Music'],['curtain','Завіса','Curtain'],
-  ['radar','Радар','Radar'],['pulse','Пульс','Pulse'],['dynamic','Dynamic','Dynamic'],['screen','З екраном','Screen sync'],['strobe','Стробоскоп','Strobe']];
-const COLOR_FX=new Set(['static','breathing','heartbeat','strobe','meteor','scanner','radar']);
+  ['radar','Радар','Radar'],['pulse','Пульс','Pulse'],['dynamic','Dynamic','Dynamic'],['screen','З екраном','Screen sync'],['strobe','Стробоскоп','Strobe'],
+  ['lightning','Блискавка','Lightning'],['starfield','Зоряне небо','Starfield'],['relay','Дихання по черзі','Relay breathing'],['comet2','Дві комети','Twin comets'],['orbit','Плавні комети','Smooth comets']];
+const COLOR_FX=new Set(['static','breathing','heartbeat','strobe','meteor','scanner','radar','lightning','starfield']);
 const NOSPEED=new Set(['static','screen']);
-const DIR_FX=new Set(['meteor','rainbow','wave','spin','fill','curtain','radar','pulse']);
+const DIR_FX=new Set(['meteor','rainbow','wave','spin','fill','curtain','radar','pulse','relay','comet2','orbit']);
 const PN={"spectrum": ["Спектр", "Spectrum"], "red_fade": ["Червоне згасання", "Red fade"], "yellow_fade": ["Жовте згасання", "Yellow fade"], "blue_fade": ["Синє згасання", "Blue fade"], "white_fade": ["Біле згасання", "White fade"], "green_fade": ["Зелене згасання", "Green fade"], "cyan_fade": ["Бірюзове згасання", "Cyan fade"], "purple_fade": ["Фіолетове згасання", "Purple fade"], "pink_fade": ["Рожеве згасання", "Pink fade"], "orange_fade": ["Помаранчеве згасання", "Orange fade"], "ua_fade": ["Синьо-жовте з тінню", "Blue-yellow shadow"], "neon_fade": ["Неон з тінню", "Neon shadow"], "fire_fade": ["Вогонь з тінню", "Fire shadow"], "blue_red": ["Синьо-червоний", "Blue-red"], "police": ["Поліція", "Police"], "sunset": ["Захід сонця", "Sunset"], "lime_cyan": ["Лайм", "Lime"], "candy": ["Цукерка", "Candy"], "violet": ["Фіалка", "Violet"], "fire": ["Вогонь", "Fire"], "ocean": ["Океан", "Ocean"], "forest": ["Ліс", "Forest"], "ice": ["Лід", "Ice"], "aurora": ["Полярне сяйво", "Aurora"], "cyberpunk": ["Кіберпанк", "Cyberpunk"], "lava": ["Лава", "Lava"], "ukraine": ["Україна", "Ukraine"], "pastel": ["Пастель", "Pastel"], "custom": ["Свій градієнт", "Custom"]};
 const SW=['#ffffff','#ff2a2a','#ff5a00','#ffd400','#00e05a','#00d5ff','#0050ff','#8a2be2','#ff2bd6','#ff6aa8','#ffe4c4'];
 let S=null,lang='uk',timer=null,pending={};

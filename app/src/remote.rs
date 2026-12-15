@@ -22,6 +22,7 @@ const FW_RULE: &str = "Lumora Remote";
 const EFFECTS: &[&str] = &[
     "static", "breathing", "heartbeat", "strobe", "meteor", "scanner", "rainbow", "wave", "spin", "fill",
     "ambiance", "twinkle", "fire", "music", "curtain", "radar", "pulse", "dynamic", "screen",
+    "lightning", "starfield", "relay", "comet2", "orbit",
 ];
 const DIRECTIONS: &[&str] = &["forward", "reverse", "bounce", "up", "down"];
 

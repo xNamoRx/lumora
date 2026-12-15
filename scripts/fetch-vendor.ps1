@@ -3,7 +3,9 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $v = Join-Path $root 'vendor'
 New-Item -ItemType Directory -Force "$v\pawnio", "$v\openrgb" | Out-Null
-$rel = Invoke-RestMethod 'https://api.github.com/repos/namazso/PawnIO.Setup/releases/latest' -Headers @{ 'User-Agent' = 'lumora-build' }
+$h = @{ 'User-Agent' = 'lumora-build' }
+if ($env:GITHUB_TOKEN) { $h['Authorization'] = "Bearer $env:GITHUB_TOKEN" }   # CI: avoid anonymous API rate limits
+$rel = Invoke-RestMethod 'https://api.github.com/repos/namazso/PawnIO.Setup/releases/latest' -Headers $h
 $a = $rel.assets | Where-Object name -eq 'PawnIO_setup.exe'
 Invoke-WebRequest $a.browser_download_url -OutFile "$v\pawnio\PawnIO_setup.exe" -UseBasicParsing
 $zip = Join-Path $env:TEMP 'openrgb.zip'

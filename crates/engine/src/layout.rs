@@ -48,14 +48,7 @@ pub fn led_map(c: &Controller, parts: &[Part], cfg: &Config) -> Vec<Led> {
                 let frac = (i - p.start) as f32 / ((end - p.start).saturating_sub(1)).max(1) as f32;
                 let y = *cfg.layout.get(&p.id).unwrap_or(&50) as f32 / 100.0 + p.span * (frac - 0.5);
                 let ring = if p.ring {
-                    let mut f = (i - p.start) as f32 / (end - p.start).max(1) as f32;
-                    if let Some(adj) = cfg.rings.get(&p.id) {
-                        if adj.reverse {
-                            f = 1.0 - f;
-                        }
-                        f = (f + adj.offset / 360.0).rem_euclid(1.0);
-                    }
-                    Some(f)
+                    Some((i - p.start) as f32 / (end - p.start).max(1) as f32)
                 } else if let Some(sid) = &p.strip {
                     // all parts of the same strip in this zone form one line
                     let g0 = parts

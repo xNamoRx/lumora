@@ -71,6 +71,10 @@ main{overflow-y:auto;padding:26px 30px 40px}
 .head h1{font-size:22px;font-weight:600;margin:0}
 .head p{margin:4px 0 0;color:var(--muted);font-size:13px}
 .preview{height:64px;border-radius:var(--r);overflow:hidden;background:#000;border:1px solid var(--line);margin-bottom:18px}
+.pvbtn{display:flex;align-items:center;gap:6px}
+.pvbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pvbtn:not(.on){color:var(--muted)}
+.pvbtn.on{border-color:var(--accent);color:var(--text)}
 .preview canvas{width:100%;height:100%;display:block;filter:blur(9px) saturate(1.15);transform:scale(1.12)}
 
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
@@ -156,11 +160,6 @@ select{background:var(--panel2);border:1px solid var(--line);color:var(--text);b
 .toggle input:checked+i:before{transform:translateX(17px);background:#fff}
 .lay{display:grid;grid-template-columns:minmax(150px,1fr) minmax(120px,2fr) 38px 86px;align-items:center;gap:12px;padding:6px 0}
 .lay + .lay{border-top:1px solid var(--line)}
-.ringadj{display:grid;grid-template-columns:auto 1fr 44px auto;gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.ringadj span{font-size:13px;color:var(--muted)}
-.ringadj small{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
-.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap}
-.chk input{accent-color:var(--accent);width:15px;height:15px;margin:0}
 .lay small{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .btn{border:1px solid var(--line2);background:var(--panel2);border-radius:9px;padding:7px 10px;font-size:12.5px;cursor:pointer}
 .btn:hover{border-color:var(--btnh)}
@@ -242,7 +241,7 @@ input[type=number]{width:90px;background:var(--panel2);border:1px solid var(--li
     <!-- ================= EFFECTS ================= -->
     <section class="page on" id="p-effects">
       <div class="head"><div><h1>Ефекти</h1><p>Вибери ефект для всього корпусу. Окремі частини можна змінити у «За частинами».</p></div>
-        <div class="presets-bar"><select id="presetSel"><option value="">Пресети…</option></select>
+        <div class="presets-bar"><button class="btn pvbtn" id="pvToggle" title="Показати або сховати живе превʼю ефекту"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Превʼю</span></button><select id="presetSel"><option value="">Пресети…</option></select>
           <span id="presetNew" class="hidden"><input id="presetName" placeholder="Назва пресета" maxlength="40"></span>
           <button class="btn" id="presetSave">Зберегти як…</button>
           <button class="btn hidden" id="presetDel" title="Видалити вибраний пресет">Видалити</button></div></div>
@@ -252,7 +251,7 @@ input[type=number]{width:90px;background:var(--panel2);border:1px solid var(--li
         <button class="btn primary" id="auraOff">Вимкнути Aura</button></div>
       <div class="banner hidden" id="setupBanner"><div><b>Цей ПК ще не налаштований</b><div class="hint">Пройди майстер, щоб програма знала, де вентилятори, стрічки й кабелі.</div></div>
         <button class="btn primary" data-goto="wizard">Запустити майстер</button></div>
-      <div class="preview"><canvas id="pv" width="360" height="32"></canvas></div>
+      <div class="preview hidden" id="pvBox"><canvas id="pv" width="360" height="32"></canvas></div>
       <div class="split">
         <div>
           <div class="card"><h2>Ефект</h2><div class="fxgrid" id="fxgrid"></div></div>
@@ -284,7 +283,7 @@ input[type=number]{width:90px;background:var(--panel2);border:1px solid var(--li
 
     <!-- ================= DEVICES ================= -->
     <section class="page" id="p-devices">
-      <div class="head"><div><h1>Пристрої</h1><p>Кожна частина з підсвіткою окремо. Вимкнена частина гасне, решта працює далі. Якщо вентилятор стоїть під іншим кутом і ефект на ньому зсунутий — підкрути «Поворот кільця».</p></div></div>
+      <div class="head"><div><h1>Пристрої</h1><p>Кожна частина з підсвіткою окремо. Вимкнена частина гасне, решта працює далі.</p></div></div>
       <div class="grid2" id="devs"></div>
       <div class="head" style="margin-top:26px"><div><h1 style="font-size:18px">Пристрої OpenRGB</h1>
         <p>Вимкни «Керувати» для пристроїв, якими краще керує програма виробника (мишки, клавіатури, мікрофони). OpenRGB перезапуститься на кілька секунд.</p></div></div>
@@ -393,7 +392,12 @@ const I={ // icons
   radar:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" opacity=".5"/><path d="M12 12 18.4 5.6"/>',
   pulse:'<circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="5.5" opacity=".7"/><circle cx="12" cy="12" r="9" opacity=".4"/>',
   dynamic:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2" opacity=".55"/><rect x="3" y="13" width="8" height="8" rx="2" opacity=".55"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
-  screen:'<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'
+  screen:'<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  lightning:'<path d="M7 15.5a4 4 0 1 1 1.2-7.8A5 5 0 0 1 17.6 9a3.5 3.5 0 0 1-.6 6.9"/><path d="M12.5 12 10 16.5h3l-2 4.5"/>',
+  starfield:'<path d="M11 3l1.7 4.3L17 9l-4.3 1.7L11 15l-1.7-4.3L5 9l4.3-1.7z"/><circle cx="18.5" cy="17" r="1"/><circle cx="6" cy="19" r="1.1"/><circle cx="19" cy="4.5" r=".8"/>',
+  relay:'<circle cx="5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6" opacity=".6"/><circle cx="19" cy="12" r="2.6" opacity=".3"/>',
+  comet2:'<path d="M20 12a8 8 0 0 1-8 8"/><path d="M4 12a8 8 0 0 1 8-8"/><circle cx="12" cy="20" r="1.6"/><circle cx="12" cy="4" r="1.6"/>',
+  orbit:'<circle cx="12" cy="12" r="8" opacity=".35"/><path d="M20 12a8 8 0 0 1-8 8M4 12a8 8 0 0 1 8-8"/>'
 };
 const FX=[
   {id:'static',n:'Статичний',u:'color'},{id:'breathing',n:'Дихання',u:'color'},{id:'heartbeat',n:'Серцебиття',u:'color'},
@@ -402,14 +406,18 @@ const FX=[
   {id:'fill',n:'Заповнення',u:'palette',dir:1},{id:'ambiance',n:'Ambiance',u:'palette'},{id:'twinkle',n:'Зорі',u:'palette'},
   {id:'fire',n:'Вогонь',u:'palette'},{id:'music',n:'Під музику',u:'palette'},
   {id:'curtain',n:'Завіса',u:'palette',dir:1},{id:'radar',n:'Радар',u:'color',dir:1},{id:'pulse',n:'Пульс',u:'palette',dir:1},
-  {id:'dynamic',n:'Dynamic',u:'palette'},{id:'screen',n:'З екраном',u:'none'}];
+  {id:'dynamic',n:'Dynamic',u:'palette'},{id:'screen',n:'З екраном',u:'none'},
+  {id:'lightning',n:'Блискавка',u:'color'},{id:'starfield',n:'Зоряне небо',u:'color'},{id:'relay',n:'Дихання по черзі',u:'palette',dir:1},{id:'comet2',n:'Дві комети',u:'palette',dir:1},{id:'orbit',n:'Плавні комети',u:'palette',dir:1}];
 const FXI=Object.fromEntries(FX.map(f=>[f.id,f]));
 const HINT={music:'Реагує на звук, що грає на ПК (усі канали Sonar).',spin:'Кільця вентиляторів крутяться, смуги корпусу біжать уздовж.',
   fill:'Корпус по черзі заливається кольорами палітри.',twinkle:'Випадкові світлодіоди спалахують кольорами палітри.',
   fire:'Найкраще з палітрами «Вогонь», «Лава», «Вогонь з тінню».',
   curtain:'Колір розкривається від центру корпусу (→) або сходиться від країв (←).',radar:'Промінь обертається довкола центру корпусу, за ним — слід.',
   pulse:'Хвилі-кола розходяться від центру (→) або сходяться до нього (←).',dynamic:'Кожна частина плавно й незалежно змінює кольори палітри.',
-  screen:'Підсвітка повторює кольори з основного монітора: верх корпусу — верх екрана. Трохи навантажує ПК, поки увімкнено.',strobe:'Обережно: різкі спалахи.'};
+  screen:'Підсвітка повторює кольори з основного монітора: верх корпусу — верх екрана. Трохи навантажує ПК, поки увімкнено.',strobe:'Обережно: різкі спалахи.',
+  lightning:'Темне небо в обраному кольорі, по частинах корпусу б\'ють блискавки.',starfield:'Тьмяне небо в обраному кольорі, мерехтять зорі, інколи пролітає падаюча зоря.',
+  relay:'Частини корпусу «дихають» по черзі, кожна своїм кольором палітри.',comet2:'Дві комети кольорами палітри ганяються одна за одною по вентиляторах і смугах.',
+  orbit:'Як «Дві комети», але мʼякше: довгі хвости, кольори плавно перетікають один в одний без темних проміжків.'};
 const DIR_N={forward:'→ Вперед',reverse:'← Назад',bounce:'⇄ Туди-сюди',up:'↑ Вгору',down:'↓ Вниз'};
 const NICE={};
 const DICO={dram:'<rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 17v3M12 17v3M17 17v3"/>',
@@ -507,17 +515,13 @@ const SICO={ram:'<rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 
 function renderDevices(){
   const segs=S.segments||[];
   if(!segs.length){setHTML($('devs'),'<div class="hint">Пошук пристроїв…</div>');return}
-  if(busy($('devs')))return;
-  const off=new Set(S.seg_off||[]),rings=S.rings||{};
+  const off=new Set(S.seg_off||[]);
   setHTML($('devs'),segs.map(g=>{
-    const r=rings[g.id]||{},deg=Math.round(+r.offset||0);
-    const ring=g.ring?`<div class="ringadj"><span>Поворот кільця</span><input type="range" min="0" max="355" step="5" data-ring="${esc(g.id)}" value="${deg}"><small>${deg}°</small>
-      <label class="chk"><input type="checkbox" data-rrev="${esc(g.id)}" ${r.reverse?'checked':''}> Навпаки</label></div>`:'';
     const err=(g.status||'').startsWith('error');
     return `<div class="part"><div class="dev"><div class="ico"><svg viewBox="0 0 24 24">${Object.prototype.hasOwnProperty.call(SICO,g.id)?SICO[g.id]:SICO.mobo}</svg></div>
       <div class="nm"><b>${esc(g.label)}</b><small>${err?'⚠ '+esc(g.status):esc(g.leds)+' світлодіодів · '+esc(g.where)}</small></div>
       <button class="btn" data-show="${esc(g.id)}">Показати</button>
-      <label class="toggle"><input type="checkbox" data-seg="${esc(g.id)}" ${off.has(g.id)?'':'checked'}><i></i></label></div>${ring}</div>`}).join(''));
+      <label class="toggle"><input type="checkbox" data-seg="${esc(g.id)}" ${off.has(g.id)?'':'checked'}><i></i></label></div></div>`}).join(''));
 }
 
 function renderSettings(){
@@ -583,17 +587,37 @@ function px(t,x,i){
     case 'pulse':{const p=per(sp,6,.7),d=Math.abs(x-.5)*2,ph=t/p+(sgn<0?d:-d)*1.5,v=Math.pow(Math.max(0,Math.cos(2*Math.PI*ph)),3),rn=Math.floor(t/p-(sgn<0?0:d*1.5));return enc(pal(((rn%8)+8)%8/8)).map(a=>a*(.04+.96*v))}
     case 'dynamic':{const p=per(sp,20,1.5),seg=Math.floor(x*5),seed=(seg*1.91)%7;return enc(pal(vn(t/p+seed*13)*1.7+seed))}
     case 'screen':{const v=.5+.5*Math.sin(t*.7+x*3);return [40+90*v,60+60*(1-v),140*v+40]}
+    case 'lightning':{const p=per(sp,7,.9),slot=Math.floor(t/p),dt=t-(slot*p+hsh(slot*1.7)*p*.55),st=d=>d>=0?Math.exp(-d*13):0,
+      v=Math.min(1,st(dt)+.75*st(dt-.14)+.45*st(dt-.33))*(hsh(slot*5.1+Math.floor(x*5)*1.37)>.4?1:0);return col.map(a=>a*.03+((a*.5+127.5)-a*.03)*v)}
+    case 'starfield':{const p=per(sp,9,1.2),tw=Math.pow(Math.max(0,Math.sin(2*Math.PI*(t/p*(.5+hsh(i*2.9))+hsh(i*7.3)))),24),v=hsh(i*11.1)>.6?tw:0;
+      return col.map((a,j)=>a*.05+([255,244,225][j]-a*.05)*v)}
+    case 'relay':{const p=per(sp,14,1.8),np=5,r0=Math.floor(x*np),r=sgn<0?np-1-r0:r0,v=Math.pow((1-Math.cos(2*Math.PI*(t/p-r/np)))/2,1.8);return enc(pal(r/np)).map(a=>a*(.04+.96*v))}
+    case 'comet2':{const r=(x*4)%1,o=motion(t,per(sp,30,.6)),tl=hd=>Math.pow(Math.max(0,1-((((r+o+hd)%1)+1)%1)/.42),2.2),a=tl(0),b=tl(.5),ca=pal(0),cb=pal(.5);
+      return enc(ca.map((c,j)=>Math.min(255,(c+cb[j])*.012+c*a+cb[j]*b)))}
+    case 'orbit':{const r=(x*4)%1,o=motion(t,per(sp,30,.6)),bm=q=>{const tl=Math.max(0,1-q/.5),fr=Math.min(1,Math.max(0,(q-.94)/.06));return Math.max(tl*tl*(3-2*tl),fr*fr)},
+      m=v=>((v%1)+1)%1,a=bm(m(r+o)),b=bm(m(r+o+.5)),w=a/(a+b+1e-4),v=.14+.86*Math.max(a,b),ca=pal(0),cb=pal(.5);return enc(cb.map((c,j)=>(c+(ca[j]-c)*w)*v))}
     default:return col;
   }
 }
 const cv=$('pv'),cx=cv.getContext('2d');
+// Live preview costs ~1 % CPU in WebView2, so it is opt-in (off by default) and fully stopped when hidden.
+let pvOn=localStorage.getItem('lumora-preview')==='1',pvRaf=0;
+function setPreview(on){pvOn=on;localStorage.setItem('lumora-preview',on?'1':'0');
+  $('pvBox').classList.toggle('hidden',!on);$('pvToggle').classList.toggle('on',on);
+  if(on&&!pvRaf)pvRaf=requestAnimationFrame(frame)}
+$('pvToggle').onclick=()=>setPreview(!pvOn);
 function frame(){
-  if(S&&document.querySelector('#p-effects.on')){
+  pvRaf=0;
+  if(!pvOn||document.hidden||!document.querySelector('#p-effects.on'))return;
+  if(S){
     const t=performance.now()/1000,k=S.brightness/100,W=cv.width;
     for(let i=0,x=0;x<W;x+=4,i++){const c=px(t,x/W,i);cx.fillStyle=`rgb(${c.map(a=>a*k|0).join(',')})`;cx.fillRect(x,0,4,cv.height)}
   }
-  requestAnimationFrame(frame);
+  pvRaf=requestAnimationFrame(frame);
 }
+const pvWake=()=>{if(pvOn&&!document.hidden&&!pvRaf)pvRaf=requestAnimationFrame(frame)};
+document.addEventListener('visibilitychange',pvWake);
+$('nav').addEventListener('click',()=>setTimeout(pvWake,0));
 
 // ---------------------------------------------------------------- wiring
 document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g)document.querySelector(`#nav button[data-p="${g.dataset.goto}"]`).click()});
@@ -633,11 +657,6 @@ $('parts').addEventListener('input',e=>{const k=e.target.dataset.k,p=e.target.cl
 $('devs').onchange=e=>{const g=e.target.dataset.seg;if(!g)return;const off=new Set(S.seg_off||[]);
   if(e.target.checked)off.delete(g);else off.add(g);send({seg_off:[...off]})};
 $('devs').addEventListener('click',e=>{const g=e.target.dataset.show;if(g)api().show_segment(g)});
-// fan mounted at another angle: rotate / reverse its ring so effects line up with the other fans
-function setRing(id,k,v){const pr=pending.rings||{},cur={offset:0,reverse:false,...((S.rings||{})[id]||{}),...(pr[id]||{})};cur[k]=v;
-  S.rings={...(S.rings||{}),[id]:cur};send({rings:{...pr,[id]:cur}},120)}
-$('devs').addEventListener('input',e=>{const id=e.target.dataset.ring;if(!id)return;e.target.nextElementSibling.textContent=e.target.value+'°';setRing(id,'offset',+e.target.value)});
-$('devs').addEventListener('change',e=>{const id=e.target.dataset.rrev;if(id)setRing(id,'reverse',e.target.checked)});
 // settings
 $('layout').addEventListener('input',e=>{const g=e.target.dataset.seg;if(!g)return;e.target.nextElementSibling.textContent=e.target.value;send({layout:{...S.layout,[g]:+e.target.value}},150)});
 $('layout').addEventListener('click',e=>{const g=e.target.dataset.show;if(g)api().show_segment(g)});
@@ -771,7 +790,7 @@ setTimeout(refreshRemote,1200);
 async function poll(){try{if(api()&&!Object.keys(pending).length){const r=await api().state();S=r;render()}}catch(e){}
   setTimeout(poll,S&&S.engine==='running'?3000:800)}
 window.addEventListener('pywebviewready',poll);
-requestAnimationFrame(frame);
+setPreview(pvOn);
 </script>
 <script src="wizard.js"></script>
 <script>

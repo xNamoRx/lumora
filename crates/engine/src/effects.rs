@@ -36,6 +36,8 @@ pub struct Ctx<'a> {
     pub screen: Option<std::sync::Arc<Grid>>,
     /// Device phase offset (spreads plain waves between devices).
     pub phase: f32,
+    /// Number of parts in the whole case (for effects that walk part by part).
+    pub nparts: usize,
 }
 
 pub fn speed_period(speed: u32, slow: f32, fast: f32) -> f32 {
@@ -268,6 +270,87 @@ pub fn render(c: &Ctx, leds: &[Led], idx: &[usize], out: &mut [Rgbf]) {
                     _ => [0.0; 3],
                 };
                 put(j, col);
+            }
+        }
+        "lightning" => {
+            // dark sky in the chosen colour, random parts flash with a double strike
+            let p = speed_period(sp, 7.0, 0.9);
+            let slot = (t / p).floor();
+            let dt = t - (slot * p + h(slot * 1.7) * p * 0.55);
+            let strike = |d: f32| if d >= 0.0 { (-d * 13.0).exp() } else { 0.0 };
+            let v = (strike(dt) + 0.75 * strike(dt - 0.14) + 0.45 * strike(dt - 0.33)).min(1.0);
+            let flash = [0, 1, 2].map(|i| c.rgb[i] * 0.5 + 255.0 * 0.5);
+            for j in 0..n {
+                let pf = (leds[idx[j]].part % 997) as f32;
+                let hit = h(slot * 5.1 + pf * 1.37) > 0.4;
+                let w = if hit { v } else { 0.0 };
+                put(j, [0, 1, 2].map(|i| (c.rgb[i] * 0.03 + (flash[i] - c.rgb[i] * 0.03) * w) * k));
+            }
+        }
+        "starfield" => {
+            // dim sky in the chosen colour, sparse twinkling stars and the odd shooting star along fans/strips
+            let p = speed_period(sp, 9.0, 1.2);
+            let star_c = [255.0, 244.0, 225.0];
+            let slot = (t / (p * 3.0)).floor();
+            let u = (t / (p * 3.0)).rem_euclid(1.0);
+            for j in 0..n {
+                let id = idx[j] as f32;
+                let f = 0.5 + h(id * 2.9);
+                let tw = (TAU * (t / p * f + h(id * 7.3))).sin().max(0.0).powi(24);
+                let star = if h(id * 11.1) > 0.6 { tw } else { 0.0 };
+                let pf = (leds[idx[j]].part % 997) as f32;
+                let d = (u * 1.5 - 0.25) - pos(j);
+                let shoot = if h(slot * 4.7 + pf * 0.61) > 0.72 && d >= 0.0 { (-d * 11.0).exp() } else { 0.0 };
+                let v = (star + shoot).min(1.0);
+                let bg = scale(c.rgb, 0.05);
+                put(j, [0, 1, 2].map(|i| (bg[i] + (star_c[i] - bg[i]) * v) * k));
+            }
+        }
+        "relay" => {
+            // parts breathe one after another, each in its own palette colour
+            let p = speed_period(sp, 14.0, 1.8);
+            let np = c.nparts.max(1) as f32;
+            for j in 0..n {
+                let part = leds[idx[j]].part;
+                let r = if part == usize::MAX { 0.0 } else { (part % c.nparts.max(1)) as f32 };
+                let r = if sign(dir) < 0.0 { np - 1.0 - r } else { r };
+                let ph = t / p - r / np;
+                let v = ((1.0 - (TAU * ph).cos()) / 2.0).powf(1.8);
+                put(j, scale(c.lut.at(r / np), (0.04 + 0.96 * v) * k));
+            }
+        }
+        "comet2" => {
+            // two comets chasing each other round every fan / along every strip, colours from the palette
+            let p = speed_period(sp, 30.0, 0.6);
+            let d = match dir { "up" => "forward", "down" => "reverse", x => x };
+            let off = motion(t, p, d);
+            let (ca, cb) = (c.lut.at(0.0), c.lut.at(0.5));
+            for j in 0..n {
+                let x = pos(j);
+                let tail = |hd: f32| (1.0 - (x + off + hd).rem_euclid(1.0) / 0.42).max(0.0).powf(2.2);
+                let (a, b) = (tail(0.0), tail(0.5));
+                put(j, [0, 1, 2].map(|i| ((ca[i] + cb[i]) * 0.012 + ca[i] * a + cb[i] * b).min(255.0) * k));
+            }
+        }
+        "orbit" => {
+            // smooth twin comets: long soft tails over half a ring each, colours flow into each other, no dark gaps
+            let p = speed_period(sp, 30.0, 0.6);
+            let d = match dir { "up" => "forward", "down" => "reverse", x => x };
+            let off = motion(t, p, d);
+            let (ca, cb) = (c.lut.at(0.0), c.lut.at(0.5));
+            let bump = |q: f32| {
+                // q = distance behind the head (0..1); soft 6 % glow in front of the head
+                let tail = (1.0 - q / 0.5).max(0.0);
+                let front = ((q - 0.94) / 0.06).clamp(0.0, 1.0);
+                (tail * tail * (3.0 - 2.0 * tail)).max(front * front)
+            };
+            for j in 0..n {
+                let x = pos(j);
+                let a = bump((x + off).rem_euclid(1.0));
+                let b = bump((x + off + 0.5).rem_euclid(1.0));
+                let w = a / (a + b + 1e-4);
+                let v = 0.14 + 0.86 * a.max(b);
+                put(j, [0, 1, 2].map(|i| (cb[i] + (ca[i] - cb[i]) * w) * v * k));
             }
         }
         _ => {

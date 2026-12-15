@@ -12,7 +12,7 @@
 Lumora replaces heavy vendor lighting suites (ASUS Aura / Armoury Crate lighting and similar) with a single small app.
 It talks to your hardware through the open-source [OpenRGB](https://openrgb.org) engine, which is bundled with the installer.
 
-- **19 effects** — static, breathing, heartbeat, strobe, meteor, scanner, rainbow, wave, spin, fill, ambiance, twinkle, fire, music, curtain, radar, pulse, dynamic, screen sync
+- **23 effects** — static, breathing, heartbeat, strobe, meteor, scanner, rainbow, wave, spin, fill, ambiance, twinkle, fire, music, curtain, radar, pulse, dynamic, screen sync, lightning, starfield, relay breathing, twin comets — with smooth crossfades when you switch
 - **28 palettes** + your own gradient, perceptually even fades (OKLab), temporal dithering against 8-bit steps
 - **Per-part effects** — e.g. spinning fans, breathing RAM and a static cable at the same time
 - **Spatial effects** — the app knows where each part sits in your case (up/down waves, radar, curtain, pulse)
@@ -83,6 +83,8 @@ npx @tauri-apps/cli@2 build                                         # installer 
 ```
 
 Signed update artifacts need `TAURI_SIGNING_PRIVATE_KEY` (and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`).
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`): pushing a `v*` tag builds the installer and attaches it to a **draft** release, which is published after testing.
 Without them, build with `--no-bundle` or set `bundle.createUpdaterArtifacts` to `false`.
 
 ```

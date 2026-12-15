@@ -19,7 +19,12 @@
     'Статичний': 'Static', 'Дихання': 'Breathing', 'Серцебиття': 'Heartbeat', 'Стробоскоп': 'Strobe', 'Метеор': 'Meteor',
     'Сканер': 'Scanner', 'Веселка': 'Rainbow', 'Хвиля': 'Wave', 'Обертання': 'Spin', 'Заповнення': 'Fill', 'Ambiance': 'Ambiance',
     'Зорі': 'Twinkle', 'Вогонь': 'Fire', 'Під музику': 'Music', 'Завіса': 'Curtain', 'Радар': 'Radar', 'Пульс': 'Pulse',
-    'Dynamic': 'Dynamic', 'З екраном': 'Screen sync',
+    'Dynamic': 'Dynamic', 'З екраном': 'Screen sync', 'Блискавка': 'Lightning', 'Зоряне небо': 'Starfield', 'Дихання по черзі': 'Relay breathing', 'Дві комети': 'Twin comets', 'Плавні комети': 'Smooth comets',
+    'Як «Дві комети», але мʼякше: довгі хвости, кольори плавно перетікають один в одний без темних проміжків.': 'Like “Twin comets” but softer: long tails and the two colours flow into each other with no dark gaps.',
+    'Темне небо в обраному кольорі, по частинах корпусу б\'ють блискавки.': 'A dark sky in your colour, lightning strikes random parts of the case.',
+    'Тьмяне небо в обраному кольорі, мерехтять зорі, інколи пролітає падаюча зоря.': 'A dim sky in your colour with twinkling stars and the odd shooting star.',
+    'Частини корпусу «дихають» по черзі, кожна своїм кольором палітри.': 'Parts of the case breathe one after another, each in its own palette colour.',
+    'Дві комети кольорами палітри ганяються одна за одною по вентиляторах і смугах.': 'Two comets in palette colours chase each other round the fans and along the strips.',
     'Вперед': 'Forward', 'Назад': 'Back', 'Туди-сюди': 'Back and forth', 'Вгору': 'Up', 'Вниз': 'Down',
     '→ Вперед': '→ Forward', '← Назад': '← Back', '⇄ Туди-сюди': '⇄ Back and forth', '↑ Вгору': '↑ Up', '↓ Вниз': '↓ Down',
     'Реагує на звук, що грає на ПК (усі канали Sonar).': 'Reacts to whatever the PC is playing (all Sonar channels).',
@@ -56,7 +61,7 @@
     '«Як загальний» — частина повторює ефект зі сторінки «Ефекти». Або задай частині свій ефект.':
       '“Same as global” — the part follows the effect from the Effects page. Or give the part its own effect.',
     'Як загальний': 'Same as global',
-    'Кожна частина з підсвіткою окремо. Вимкнена частина гасне, решта працює далі. Якщо вентилятор стоїть під іншим кутом і ефект на ньому зсунутий — підкрути «Поворот кільця».': 'Every lit part separately. A part that is switched off goes dark, the rest keeps running. If a fan is mounted at another angle and the effect looks shifted on it, adjust “Ring rotation”.',
+    'Кожна частина з підсвіткою окремо. Вимкнена частина гасне, решта працює далі.': 'Every lit part separately. A part that is switched off goes dark, the rest keeps running.',
     // settings
     'Розташування, калібрування та запуск.': 'Layout, calibration and startup.', 'Залізо ліворуч, сама програма праворуч.': 'Hardware on the left, the app itself on the right.', 'Програма': 'App', 'Розташування в корпусі': 'Position in the case',
     'Висота кожної частини для ефектів «Вгору/Вниз»: 0 — низ, 100 — верх. «Показати» підсвітить частину білим.':
@@ -79,7 +84,7 @@
     '(для статичного не потрібна)': '(not needed for static)', 'мс': 'ms',
     'Підключення': 'Connections', "Роз'єм ARGB 1, світлодіодів": 'ARGB header 1, LEDs', "Роз'єм ARGB 3, світлодіодів": 'ARGB header 3, LEDs',
     'Вентилятори та корпус': 'Fans and case', 'Мова': 'Language', 'Мова інтерфейсу': 'Interface language',
-    'Вигляд і мова': 'Appearance and language', 'Поворот кільця': 'Ring rotation', 'Навпаки': 'Reverse', 'Тема': 'Theme', 'Як у Windows': 'Same as Windows', 'Темна': 'Dark', 'Світла': 'Light',
+    'Вигляд і мова': 'Appearance and language', 'Превʼю': 'Preview', 'Показати або сховати живе превʼю ефекту': 'Show or hide the live effect preview', 'Тема': 'Theme', 'Як у Windows': 'Same as Windows', 'Темна': 'Dark', 'Світла': 'Light',
     'Темна, світла або як у Windows': 'Dark, light or same as Windows',
     // wizard
     'Опиши підсвітку цього ПК крок за кроком.': "Describe this PC's lighting step by step.",

@@ -18,6 +18,8 @@ use std::time::{Duration, Instant};
 
 pub const ADDR: &str = "127.0.0.1:6742";
 const FPS: f32 = 30.0;
+/// Crossfade time when the effect, colour or palette changes.
+const FADE: f32 = 0.9;
 
 #[derive(Clone)]
 pub struct DevInfo {
@@ -399,7 +401,7 @@ impl Engine {
                     (_, Some(d)) => (d.leds, d.name.clone()),
                     _ => (0, String::new()),
                 };
-                json!({"id": p.id, "label": p.label, "leds": n, "where": where_, "ring": p.ring,
+                json!({"id": p.id, "label": p.label, "leds": n, "where": where_,
                        "kind": dev.map(|d| layout::kind_str(d.kind)).unwrap_or("default"),
                        "status": dev.and_then(|d| status.get(&d.name)).cloned().unwrap_or("-".into())})
             })
@@ -479,6 +481,11 @@ fn run_device(
     let mut hue: Rgbf = [0.0, 80.0, 255.0];
     let mut cols: Vec<Rgbf> = vec![[0.0; 3]; n];
     let mut out: Vec<Rgb> = vec![Rgb::BLACK; n];
+    // crossfade between effects: what is on the LEDs now (before gamma) and the snapshot we fade from
+    let mut last: Vec<Rgbf> = vec![[0.0; 3]; n];
+    let mut shown = false;
+    let mut sig_prev = String::new();
+    let mut fade: Option<(Instant, Vec<Rgbf>)> = None;
 
     while !stop.load(Ordering::SeqCst) {
         let t0 = Instant::now();
@@ -613,13 +620,36 @@ fn run_device(
         let effs: Vec<_> = groups.iter().map(|(g, _)| cfg.effective(g.as_deref())).collect();
         let t = sh.start.elapsed().as_secs_f32();
 
+        // ---- crossfade: when the effect / colour / palette changes, blend from the last frame over FADE s
+        let sig = effs
+            .iter()
+            .map(|e| format!("{}|{}|{}|{:?}|{}|{}", e.effect, e.color, e.palette, e.custom_palette, e.spin_style, e.direction))
+            .collect::<Vec<_>>()
+            .join(";");
+        if sig != sig_prev {
+            if shown {
+                fade = Some((Instant::now(), last.clone()));
+            }
+            sig_prev = sig;
+        }
+        let mix = fade.as_ref().and_then(|(f0, _)| {
+            let u = f0.elapsed().as_secs_f32() / FADE;
+            (u < 1.0).then(|| u * u * (3.0 - 2.0 * u))
+        });
+        if mix.is_none() {
+            fade = None;
+        }
+        let blend = |from: Rgbf, to: Rgbf, m: f32| [0, 1, 2].map(|i| from[i] + (to[i] - from[i]) * m);
+
         // ---- RAM: one colour through hardware Static, paced by the server (SMBus is slow)
         if kind == Kind::Dram {
             let e = &effs[0];
             let rgb = hex_to_rgb(&e.color);
-            if e.effect == "static" {
+            if e.effect == "static" && mix.is_none() {
                 if applied != Some((ver, "static")) {
                     let c0 = [rgb[0] * k, rgb[1] * k, rgb[2] * k];
+                    last.iter_mut().for_each(|l| *l = c0);
+                    shown = true;
                     apply_static(&mut c, &dev, &vec![Rgb::new(c0[0] as u8, c0[1] as u8, c0[2] as u8); n]);
                     c.sync().map_err(|e| e.to_string())?;
                     applied = Some((ver, "static"));
@@ -642,6 +672,11 @@ fn run_device(
                 hue = [col[0] * 255.0 / mx, col[1] * 255.0 / mx, col[2] * 255.0 / mx];
             }
             col = [0, 1, 2].map(|i| 0.90 * col[i] + 0.10 * hue[i] * k);
+            if let (Some(m), Some((_, from))) = (mix, &fade) {
+                col = blend(from.first().copied().unwrap_or([0.0; 3]), col, m);
+            }
+            last.iter_mut().for_each(|l| *l = col);
+            shown = true;
             let mut m = m.clone();
             m.colors = vec![Rgb::new(col[0] as u8, col[1] as u8, col[2] as u8)];
             c.update_mode(dev.index, &m).map_err(|e| e.to_string())?;
@@ -652,13 +687,16 @@ fn run_device(
         }
 
         // ---- all parts static: write once
-        if effs.iter().all(|e| e.effect == "static") {
+        if effs.iter().all(|e| e.effect == "static") && mix.is_none() {
             if applied != Some((ver, "static")) {
                 let mut v = vec![Rgb::BLACK; n];
+                last.iter_mut().for_each(|l| *l = [0.0; 3]);
+                shown = true;
                 for ((_, idx), e) in groups.iter().zip(&effs) {
                     let rgb = hex_to_rgb(&e.color);
                     for &i in idx {
                         if !off[i] {
+                            last[i] = [rgb[0] * k, rgb[1] * k, rgb[2] * k];
                             let c0 = effects::gamma([rgb[0] * k, rgb[1] * k, rgb[2] * k], gamma_for(&cfg, part(&leds[i])));
                             v[i] = Rgb::new(c0[0].round() as u8, c0[1].round() as u8, c0[2].round() as u8);
                         }
@@ -687,9 +725,15 @@ fn run_device(
         }
         *frame += 1;
         for i in 0..n {
-            let c0 = if off[i] { [0.0; 3] } else { effects::gamma(cols[i], gamma_for(&cfg, part(&leds[i]))) };
+            let mut lin = if off[i] { [0.0; 3] } else { cols[i] };
+            if let (Some(m), Some((_, from))) = (mix, &fade) {
+                lin = blend(from.get(i).copied().unwrap_or([0.0; 3]), lin, m);
+            }
+            last[i] = lin;
+            let c0 = effects::gamma(lin, gamma_for(&cfg, part(&leds[i])));
             out[i] = effects::quantize(c0, *frame, i);
         }
+        shown = true;
         c.update_leds(dev.index, &out).map_err(|e| e.to_string())?;
         c.sync().map_err(|e| e.to_string())?; // never let frames queue up in OpenRGB
         pace(t0, 1.0 / FPS);
@@ -700,7 +744,8 @@ fn run_device(
 fn ctx_for<'a>(sh: &Arc<Shared>, e: &'a crate::config::Effective, rgb: Rgbf, k: f32, lut: &'a palette::Lut, t: f32, phase: f32) -> Ctx<'a> {
     let audio = if effects::needs_audio(&e.effect) { sh.audio.level() } else { 0.0 };
     let screen = if effects::needs_screen(&e.effect) { sh.screen.grid() } else { None };
-    Ctx { t, e, rgb, k, lut, audio, screen, phase }
+    let nparts = sh.parts.read().unwrap().0.len();
+    Ctx { t, e, rgb, k, lut, audio, screen, phase, nparts }
 }
 
 fn pace(t0: Instant, budget: f32) {
