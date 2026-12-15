@@ -1,0 +1,107 @@
+# Builds the Windows installer on GitHub and attaches it to a DRAFT release.
+# Trigger: push a tag like v0.6.0 (or run it manually from the Actions tab).
+# The draft is published by hand after testing, so nothing reaches users' auto-updaters untested.
+#
+# Enable with repository variable LUMORA_CI_BUILD = true (Settings → Secrets and variables → Actions → Variables).
+#
+# Repository secrets:
+#   TAURI_SIGNING_PRIVATE_KEY           updater signing key (content of updater.key)        required
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password (empty for the current key)            optional
+# Code signing via SignPath (free for open source, https://signpath.org) — optional:
+#   secret   SIGNPATH_API_TOKEN
+#   variable SIGNPATH_ORGANIZATION_ID   (Settings → Secrets and variables → Actions → Variables)
+#   variable SIGNPATH_PROJECT_SLUG      (e.g. lumora)
+#   variable SIGNPATH_POLICY_SLUG       (e.g. release-signing)
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Off until the signing key is stored as a secret: set repository variable LUMORA_CI_BUILD = true to enable.
+    if: ${{ vars.LUMORA_CI_BUILD == 'true' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Fetch bundled OpenRGB + PawnIO
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/fetch-vendor.ps1
+
+      - name: Build installer
+        working-directory: app
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx --yes @tauri-apps/cli@2 build
+
+      - name: Locate installer
+        id: exe
+        shell: pwsh
+        run: |
+          $f = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          "path=$($f.FullName)" >> $env:GITHUB_OUTPUT
+          "name=$($f.Name)" >> $env:GITHUB_OUTPUT
+
+      # ---- optional Authenticode signing (only when SignPath is configured)
+      - name: Upload unsigned installer for signing
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: ${{ steps.exe.outputs.path }}
+
+      - name: Sign with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Use signed installer and re-sign it for the updater
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          Copy-Item "signed/${{ steps.exe.outputs.name }}" "${{ steps.exe.outputs.path }}" -Force
+          Remove-Item "${{ steps.exe.outputs.path }}.sig" -ErrorAction SilentlyContinue
+          npx --yes @tauri-apps/cli@2 signer sign "${{ steps.exe.outputs.path }}"
+
+      - name: Updater manifest
+        shell: pwsh
+        run: ./scripts/make-latest-json.ps1 -Notes "See the release notes on GitHub."
+
+      - name: Draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: Lumora ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            ${{ steps.exe.outputs.path }}
+            target/release/bundle/nsis/latest.json
