@@ -87,6 +87,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 <script>
 const LOCKED=/*LOCKED*/false;
 const $=id=>document.getElementById(id);
+// The phone remembers its key: from the QR link (?k=) into localStorage, and every request carries it,
+// so the page keeps working after restarts even if the browser dropped its cookies.
+const KEY=(()=>{const q=new URLSearchParams(location.search).get('k');
+  if(q&&!LOCKED){try{localStorage.setItem('lumora-k',q)}catch(e){}return q}
+  if(q&&LOCKED){try{localStorage.removeItem('lumora-k')}catch(e){}return ''}   // stale key (it was reset on the PC)
+  try{return localStorage.getItem('lumora-k')||''}catch(e){return ''}})();
+if(LOCKED&&KEY&&!new URLSearchParams(location.search).get('k'))location.replace('/?k='+encodeURIComponent(KEY));
+else if(!LOCKED&&KEY&&!new URLSearchParams(location.search).get('k'))history.replaceState(null,'','/?k='+encodeURIComponent(KEY));
+const api=p=>p+(KEY?(p.includes('?')?'&':'?')+'k='+encodeURIComponent(KEY):'');
 const T={uk:{bright:'Яскравість',color:'Колір',effect:'Ефект',palette:'Палітра',speed:'Швидкість',presets:'Пресети',style:'Стиль',stPal:'Палітра',stComet:'Комета',dir:'Напрямок',parts:'Частини',
     locked1:'Відскануй QR-код',locked2:'Відкрий Lumora на ПК → Налаштування → «Керування з телефона» і наведи камеру на QR-код.',
     offline:"Немає зв'язку з ПК. Перевір, що Lumora запущена і телефон у тій самій Wi-Fi мережі."},
@@ -108,10 +117,10 @@ const tt=k=>(T[lang]||T.uk)[k];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const okHex=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#000000';
 function showErr(m){$('err').textContent=m;$('err').classList.toggle('hidden',!m)}
-async function load(){try{const r=await fetch('/api/state',{cache:'no-store'});if(r.status===401){location.reload();return}S=await r.json();showErr('');render()}catch(e){showErr(tt('offline'))}}
+async function load(){try{const r=await fetch(api('/api/state'),{cache:'no-store'});if(r.status===401){try{localStorage.removeItem('lumora-k')}catch(e){}location.replace('/');return}S=await r.json();showErr('');render()}catch(e){showErr(tt('offline'))}}
 function send(p,delay=80){Object.assign(pending,p);Object.assign(S,p);render();clearTimeout(timer);
   timer=setTimeout(async()=>{const body=JSON.stringify(pending);pending={};
-    try{const r=await fetch('/api/set',{method:'POST',headers:{'Content-Type':'application/json'},body});S=await r.json();showErr('');render()}catch(e){showErr(tt('offline'))}},delay)}
+    try{const r=await fetch(api('/api/set'),{method:'POST',headers:{'Content-Type':'application/json'},body});S=await r.json();showErr('');render()}catch(e){showErr(tt('offline'))}},delay)}
 function grad(st){st=(st||[]).map(okHex);if(!st.length)st=['#000000'];return `linear-gradient(90deg,${(st.length>1?st:[st[0],st[0]]).join(',')})`}
 function render(){
   if(!S)return;
@@ -165,7 +174,7 @@ $('parts').onclick=e=>{const b=e.target.closest('.tg');if(!b)return;const id=b.d
 $('fx').onclick=e=>{const b=e.target.closest('button');if(b)send({effect:b.dataset.fx},0)};
 $('pals').onclick=e=>{const p=e.target.closest('.pal');if(p)send({palette:p.dataset.p},0)};
 $('pre').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
-  try{const r=await fetch('/api/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preset:+b.dataset.pre})});S=await r.json();render()}catch(err){showErr(tt('offline'))}};
+  try{const r=await fetch(api('/api/set'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preset:+b.dataset.pre})});S=await r.json();render()}catch(err){showErr(tt('offline'))}};
 if(LOCKED){$('main').classList.add('hidden');$('power').classList.add('hidden');$('locked').classList.remove('hidden');
   lang=(navigator.language||'').toLowerCase().startsWith('uk')?'uk':'en';document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tt(e.dataset.t))}
 else{load();setInterval(()=>{if(!document.hidden&&!Object.keys(pending).length)load()},5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}

@@ -217,10 +217,11 @@ fn serve(app: AppHandle, server: Arc<tiny_http::Server>) {
                 if !ok {
                     let _ = req.respond(html(401, PAGE.replace("/*LOCKED*/false", "true")));
                 } else if !q_key.is_empty() {
-                    // remember the key in a cookie and drop it from the address bar
-                    let r = tiny_http::Response::empty(303)
-                        .with_header(format!("Set-Cookie: rgbk={token}; Max-Age=31536000; Path=/; HttpOnly; SameSite=Strict").parse::<tiny_http::Header>().unwrap())
-                        .with_header("Location: /".parse::<tiny_http::Header>().unwrap());
+                    // Keep ?k= in the address bar: bookmarks and home-screen shortcuts then carry the key
+                    // themselves (iOS home-screen apps don't share Safari's cookies, some browsers wipe cookies on exit).
+                    // The cookie is a fallback; Lax so it is also sent when the page is opened from another app.
+                    let r = html(200, PAGE.to_string())
+                        .with_header(format!("Set-Cookie: rgbk={token}; Max-Age=31536000; Path=/; HttpOnly; SameSite=Lax").parse::<tiny_http::Header>().unwrap());
                     let _ = req.respond(r);
                 } else {
                     let _ = req.respond(html(200, PAGE.to_string()));
