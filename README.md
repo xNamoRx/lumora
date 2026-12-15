@@ -83,8 +83,6 @@ npx @tauri-apps/cli@2 build                                         # installer 
 ```
 
 Signed update artifacts need `TAURI_SIGNING_PRIVATE_KEY` (and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`).
-
-Releases are built by GitHub Actions (`.github/workflows/release.yml`): pushing a `v*` tag builds the installer and attaches it to a **draft** release, which is published after testing.
 Without them, build with `--no-bundle` or set `bundle.createUpdaterArtifacts` to `false`.
 
 ```
