@@ -96,7 +96,19 @@ jobs:
         shell: pwsh
         run: ./scripts/make-latest-json.ps1 -Notes "See the release notes on GitHub."
 
+      # manual runs (Actions → release → Run workflow) only produce a downloadable artifact, never a release
+      - name: Upload build artifact
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumora-installer
+          path: |
+            ${{ steps.exe.outputs.path }}
+            ${{ steps.exe.outputs.path }}.sig
+            target/release/bundle/nsis/latest.json
+
       - name: Draft release
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
         uses: softprops/action-gh-release@v2
         with:
           draft: true
